@@ -18,6 +18,7 @@ import {
   GraduationCap,
   Heart,
   HeartHandshake,
+  CreditCard,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
@@ -27,15 +28,17 @@ import { supabase } from "@/integrations/supabase/client";
 import { getAccess } from "@/lib/entitlements.functions";
 import { useStudyReminders } from "@/hooks/use-study-reminders";
 import { Button } from "@/components/ui/button";
+import { LearningJourney } from "@/components/LearningJourney";
+import { learningJourney } from "@/lib/learning-journey";
 import { cn } from "@/lib/utils";
 import logoAsset from "@/assets/edutwin-logo.png.asset.json";
 import signedInLogoAsset from "@/assets/edutwin-logo-signed-in.png.asset.json";
 
 
 const nav = [
+  { to: "/classroom", label: "Classroom", icon: Presentation, premium: false },
   { to: "/dashboard", label: "Twin", icon: LayoutDashboard, premium: false },
   { to: "/genome", label: "Knowledge DNA", icon: Dna, premium: false },
-  { to: "/classroom", label: "Classroom", icon: Presentation, premium: false },
   { to: "/doubts", label: "Doubts", icon: Lightbulb, premium: false },
   { to: "/revise", label: "Revise", icon: Layers, premium: false },
   { to: "/tests", label: "Tests", icon: Target, premium: false },
@@ -47,6 +50,7 @@ const nav = [
   { to: "/companion", label: "Book", icon: BookOpen, premium: true },
   { to: "/insights", label: "Insights", icon: BarChart3, premium: true },
   { to: "/premium", label: "Premium", icon: Crown, premium: false },
+  { to: "/payments", label: "Payments", icon: CreditCard, premium: false },
 ] as const;
 
 
@@ -83,7 +87,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 backdrop-blur-xl">
-        <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 py-3 sm:flex sm:justify-between sm:px-6">
+        <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 py-3 sm:px-6">
           <Link to="/" className="flex min-w-0 items-center gap-2.5">
             {user ? (
               <img
@@ -110,7 +114,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             )}
           </Link>
           <div className="flex shrink-0 items-center gap-2">
-            <nav className="flex shrink-0 items-center gap-1 overflow-x-auto">
+            {!user && <Button asChild variant="ghost" size="sm"><Link to="/pricing">Plans</Link></Button>}
+            {user && <nav aria-label="Main navigation" className="absolute inset-x-0 top-full flex items-center gap-1 overflow-x-auto border-b border-border bg-background px-4 py-2">
               {nav.map((item) => {
                 if (item.premium && !(access?.premium || access?.isAdmin)) return null;
                 if (
@@ -123,6 +128,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <Link
                     key={item.to}
                     to={item.to}
+                    title={item.label}
+                    aria-label={item.label}
                     className={cn(
                       "flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm transition-colors",
                       active
@@ -131,7 +138,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     )}
                   >
                     <item.icon className="size-4" />
-                    <span className="hidden sm:inline">{item.label}</span>
+                    <span>{item.label}</span>
                   </Link>
                 );
               })}
@@ -149,7 +156,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <span className="hidden sm:inline">Admin</span>
                 </Link>
               )}
-            </nav>
+            </nav>}
             {isLoading ? (
               <Loader2 className="size-4 animate-spin text-muted-foreground" />
             ) : user ? (
@@ -171,7 +178,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </header>
-      <main>{children}</main>
+      <main className={user ? "pt-14" : ""}>
+        {user && learningJourney.some((step) => step.to === pathname) && <div className="mx-auto max-w-7xl border-b border-border px-4 py-4 sm:px-6"><LearningJourney current={pathname} /></div>}
+        {children}
+      </main>
     </div>
   );
 }

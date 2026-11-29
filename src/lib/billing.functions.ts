@@ -2,6 +2,18 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
+export const getPaymentConfiguration = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const b = await import("@/lib/billing.server");
+    let mode: string | null = null;
+    try { mode = b.razorpayEnv().mode; } catch {}
+    const { data: trial, error } = await context.supabase.from("billing_trials")
+      .select("user_id").eq("user_id", context.userId).maybeSingle();
+    if (error) throw new Error(error.message);
+    return { connected: mode !== null, mode, trialEligible: !trial };
+  });
+
 export const getBilling = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {

@@ -1,208 +1,47 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import {
-  ArrowRight,
-  Mic,
-  LayoutList,
-  Sparkle,
-  NotebookPen,
-  Brain,
-  Dna,
-  LineChart,
-  Users,
-} from "lucide-react";
+import { ArrowRight, Presentation, Brain, Target, Mic, NotebookPen } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
+import { LearningJourney } from "@/components/LearningJourney";
+import classroomImage from "@/assets/learning-classroom.jpg";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
-  head: () => ({
-    meta: [
-      { title: "EduTwin AI — Your Lifelong Digital Learning Twin" },
-      {
-        name: "description",
-        content:
-          "A persistent AI twin that remembers how you learn, maps your knowledge DNA, predicts your exam rank and teaches you in an immersive classroom.",
-      },
-      { property: "og:title", content: "EduTwin AI — Your Lifelong Digital Learning Twin" },
-      {
-        property: "og:description",
-        content:
-          "Immersive AI classroom, knowledge genome mapping and exam rank prediction in one academic operating system.",
-      },
-    ],
-  }),
+  head: () => ({ meta: [
+    { title: "EduTwin AI — Classroom, AI Twin & Exam Practice" },
+    { name: "description", content: "Learn in an immersive AI classroom, review your AI Twin and practise for JEE, NEET, CUET and boards. Student plans from ₹50/month." },
+    { property: "og:title", content: "EduTwin AI — Classroom, AI Twin & Exam Practice" },
+    { property: "og:description", content: "Your learning journey starts in the Classroom, continues with your AI Twin and grows with exam practice." },
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
+  ] }),
   component: Landing,
 });
-
-const chips = [
-  { icon: Mic, label: "Voice conversations" },
-  { icon: LayoutList, label: "Visual slides" },
-  { icon: Sparkle, label: "Adaptive learning" },
-  { icon: NotebookPen, label: "Quizzes & notes" },
-];
-
-const pillars = [
-  {
-    icon: Brain,
-    title: "Digital AI Twin",
-    body: "It remembers every mistake, every forgotten concept, your attention span and the hour you learn best — then teaches around it.",
-  },
-  {
-    icon: Dna,
-    title: "Knowledge DNA",
-    body: "Every concept is a node with dependencies. Weak Limits? It sends you back before Calculus, automatically.",
-  },
-  {
-    icon: LineChart,
-    title: "Exam Prediction",
-    body: "Expected marks, percentile band, AIR range and qualification probability — recalculated after every session.",
-  },
-  {
-    icon: Users,
-    title: "Multi-Agent Faculty",
-    body: "Tutor, Exam Coach, Memory Coach, Motivator, Career Advisor. Each a specialist, all sharing one memory of you.",
-  },
-];
-
 function Landing() {
-  return (
-    <AppShell>
-      <section className="mx-auto max-w-7xl px-4 pb-20 pt-14 sm:px-6 sm:pt-20">
-        <div className="mx-auto max-w-3xl text-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium uppercase tracking-widest text-muted-foreground">
-            <span className="size-1.5 rounded-full bg-improving" />
-            Now live
-          </span>
-          <h1 className="mt-6 text-4xl font-black leading-[1.05] tracking-tight sm:text-6xl">
-            World's First <span className="text-gradient">Immersive Classroom</span>
-          </h1>
-          <p className="mt-3 text-xl font-semibold text-foreground/90 sm:text-2xl">
-            That teaches like a real teacher
-          </p>
-          <p className="mx-auto mt-5 max-w-xl text-base text-muted-foreground">
-            Not a chatbot. A digital twin of how you learn — it lectures, draws, quizzes, notices when
-            you fade, and rebuilds your plan every week.
-          </p>
+  return <AppShell>
+    <section className="relative isolate overflow-hidden">
+      <img src={classroomImage} alt="Illustration of an Indian student attending a physics lesson at a study desk" width={1600} height={912} className="absolute inset-0 -z-20 h-full w-full object-cover object-right" />
+      <div className="landing-shade absolute inset-0 -z-10" />
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:py-20">
+        <div className="max-w-lg">
+          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-accent"><span className="size-1.5 rounded-full bg-mastered" />For JEE · NEET · CUET · Boards</p>
+          <h1 className="mt-5 text-5xl font-bold leading-tight sm:text-6xl">EduTwin AI</h1>
+          <p className="mt-3 text-2xl font-semibold">Your classroom.<br />Your twin. Your next step.</p>
+          <p className="mt-5 max-w-sm text-base leading-relaxed text-foreground/80">Start with a lesson. Build understanding with your AI Twin. Turn what you learn into exam-ready confidence.</p>
+          <div className="mt-7 flex flex-wrap gap-3"><Button asChild size="lg"><Link to="/classroom">Enter Classroom <ArrowRight className="size-4" /></Link></Button><Button asChild size="lg" variant="outline" className="bg-background/60"><Link to="/pricing">View plans</Link></Button></div>
+          <p className="mt-4 text-xs text-foreground/80">Student ₹50/month · Organisation ₹1,000/month</p>
         </div>
-
-        <div className="panel mx-auto mt-12 max-w-4xl overflow-hidden p-2 sm:p-3">
-          <div className="rounded-xl border border-border bg-background/60">
-            <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">Anatomy of a Black Hole</p>
-                <p className="text-xs text-muted-foreground">Physics · Gravitation</p>
-              </div>
-              <span className="flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-xs text-muted-foreground">
-                <span className="size-1.5 animate-pulse rounded-full bg-mastered" />
-                Tutor online
-              </span>
-            </div>
-            <div className="grid gap-3 p-4 sm:grid-cols-[1.6fr_1fr]">
-              <div className="space-y-2.5 rounded-lg border border-border bg-surface p-4">
-                {[
-                  "The event horizon marks the boundary where escape velocity equals the speed of light.",
-                  "At the centre lies the singularity, where matter is crushed to infinite density.",
-                  "The photon sphere sits at 1.5× the Schwarzschild radius.",
-                ].map((line) => (
-                  <p key={line} className="text-sm leading-relaxed text-foreground/80">
-                    <span className="mr-2 text-accent">◆</span>
-                    {line}
-                  </p>
-                ))}
-                <div className="mt-4 grid h-32 place-items-center rounded-lg border border-border bg-background">
-                  <div className="grid size-24 place-items-center rounded-full border border-primary/40 bg-neural/10">
-                    <div className="size-10 rounded-full bg-neural glow" />
-                  </div>
-                </div>
-              </div>
-              <div className="space-y-2 rounded-lg border border-border bg-surface p-3">
-                <p className="text-xs uppercase tracking-widest text-muted-foreground">Live chat</p>
-                <p className="rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground">
-                  Can you draw the layers?
-                </p>
-                <p className="text-sm leading-relaxed text-foreground/80">
-                  Of course. Watch the board — I'll build it outward from the singularity.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-8 flex flex-wrap justify-center gap-2.5">
-          {chips.map((chip) => (
-            <span
-              key={chip.label}
-              className="flex items-center gap-2 rounded-full border border-border bg-surface px-4 py-2 text-sm text-foreground/85"
-            >
-              <chip.icon className="size-4 text-accent" />
-              {chip.label}
-            </span>
-          ))}
-        </div>
-
-        <div className="mx-auto mt-9 flex max-w-lg flex-col gap-3 sm:flex-row">
-          <Button asChild size="lg" className="h-14 flex-1 bg-neural text-base font-semibold glow">
-            <Link to="/classroom">
-              Enter Classroom <ArrowRight className="ml-1 size-5" />
-            </Link>
-          </Button>
-          <Button asChild size="lg" variant="outline" className="h-14 flex-1 text-base">
-            <Link to="/dashboard">Meet your Twin</Link>
-          </Button>
-        </div>
-
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
-          <span>Free NTA preparation:</span>
-          <Link to="/jee-mock-test" className="text-primary-glow underline underline-offset-4">
-            JEE Main
-          </Link>
-          <Link to="/cuet-mock-test" className="text-primary-glow underline underline-offset-4">
-            CUET UG
-          </Link>
-          <Link to="/nta-mock-test" className="text-primary-glow underline underline-offset-4">
-            JEE, NEET & CUET mock tests
-          </Link>
-        </div>
-
-      </section>
-
-      <section className="mx-auto max-w-7xl px-4 pb-24 sm:px-6">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {pillars.map((p) => (
-            <article key={p.title} className="panel p-5">
-              <span className="grid size-10 place-items-center rounded-xl border border-primary/30 bg-primary/15">
-                <p.icon className="size-5 text-primary-glow" />
-              </span>
-              <h2 className="mt-4 text-base font-semibold">{p.title}</h2>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{p.body}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section id="pricing" className="mx-auto max-w-5xl px-4 pb-24 sm:px-6">
-        <h2 className="text-center text-2xl font-bold tracking-tight sm:text-3xl">
-          Simple monthly plans · <span className="text-gradient">7 days free</span>
-        </h2>
-        <div className="mt-8 grid gap-4 sm:grid-cols-2">
-          {[
-            { name: "Student", price: "₹50", body: "Your full AI Twin, immersive classroom, mock tests and Premium tools." },
-            { name: "Organisation", price: "₹1,000", body: "For schools and coaching centres: add students, teachers and parents." },
-          ].map((plan) => (
-            <article key={plan.name} className="panel flex flex-col p-6">
-              <h3 className="text-lg font-semibold">{plan.name}</h3>
-              <p className="mt-2 text-3xl font-bold">
-                {plan.price}
-                <span className="text-sm font-normal text-muted-foreground"> / month</span>
-              </p>
-              <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">{plan.body}</p>
-              <Button className="mt-5 bg-neural" asChild>
-                <Link to="/premium">Start 7-day free trial</Link>
-              </Button>
-            </article>
-          ))}
-        </div>
-      </section>
-    </AppShell>
-  );
+      </div>
+    </section>
+    <section className="border-y border-border bg-background"><div className="mx-auto max-w-7xl px-4 py-6 sm:px-6"><LearningJourney /></div></section>
+    <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+      <div className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs uppercase tracking-widest text-accent">A connected learning journey</p><h2 className="mt-2 text-2xl font-bold">One lesson leads to the next breakthrough.</h2></div><Button asChild variant="ghost"><Link to="/pricing">7-day free trial <ArrowRight className="size-4" /></Link></Button></div>
+      <div className="grid gap-5 md:grid-cols-3">{[
+        { number: "01", icon: Presentation, title: "Classroom", body: "Explore a topic with visual lessons, voice conversations, notes and quizzes.", to: "/classroom", action: "Start learning" },
+        { number: "02", icon: Brain, title: "AI Twin", body: "Bring your learning together: progress, knowledge gaps and your next study goals.", to: "/dashboard", action: "Meet your Twin" },
+        { number: "03", icon: Target, title: "Practice & progress", body: "Challenge yourself with mock tests, review explanations and plan your revision.", to: "/tests", action: "Take a test" },
+      ].map((step) => <article key={step.number} className="flex flex-col rounded-lg border border-border bg-card p-6"><div className="flex items-center justify-between"><step.icon className="size-6 text-accent" /><span className="text-sm text-muted-foreground">{step.number}</span></div><h3 className="mt-5 text-xl font-semibold">{step.title}</h3><p className="mt-3 flex-1 text-sm leading-relaxed text-muted-foreground">{step.body}</p><Button asChild variant="ghost" className="mt-5 justify-start px-0"><Link to={step.to}>{step.action}<ArrowRight className="size-4" /></Link></Button></article>)}</div>
+    </section>
+    <section className="border-t border-border bg-surface"><div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-6 px-4 py-8 sm:px-6"><div><h2 className="text-xl font-semibold">Prepare for your exam</h2><p className="mt-2 text-sm text-muted-foreground">Mock tests with results and explanations</p></div><div className="flex flex-wrap gap-3"><Button asChild variant="outline"><Link to="/jee-mock-test">JEE Main</Link></Button><Button asChild variant="outline"><Link to="/cuet-mock-test">CUET UG</Link></Button><Button asChild variant="outline"><Link to="/nta-mock-test">NTA · JEE, NEET & CUET</Link></Button></div></div></section>
+    <footer className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-6 text-xs text-muted-foreground sm:px-6"><span>EduTwin AI · Learning that learns you</span><div className="flex gap-4"><span className="flex items-center gap-1"><Mic className="size-3" />Voice</span><span className="flex items-center gap-1"><NotebookPen className="size-3" />Notes & quizzes</span><Link to="/pricing">Plans & pricing</Link></div></footer>
+  </AppShell>;
 }

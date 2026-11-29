@@ -17,6 +17,7 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as GenomeRouteImport } from './routes/genome'
 import { Route as JeeMockTestRouteImport } from './routes/jee-mock-test'
 import { Route as NtaMockTestRouteImport } from './routes/nta-mock-test'
+import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedClassroomRouteImport } from './routes/_authenticated/classroom'
@@ -25,6 +26,7 @@ import { Route as AuthenticatedDoubtsRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedInsightsRouteImport } from './routes/_authenticated/insights'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
 import { Route as AuthenticatedParentRouteImport } from './routes/_authenticated/parent'
+import { Route as AuthenticatedPaymentsRouteImport } from './routes/_authenticated/payments'
 import { Route as AuthenticatedPlannerRouteImport } from './routes/_authenticated/planner'
 import { Route as AuthenticatedPremiumRouteImport } from './routes/_authenticated/premium'
 import { Route as AuthenticatedReviseRouteImport } from './routes/_authenticated/revise'
@@ -73,6 +75,11 @@ const NtaMockTestRoute = NtaMockTestRouteImport.update({
   path: '/nta-mock-test',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PricingRoute = PricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
@@ -111,6 +118,11 @@ const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
 const AuthenticatedParentRoute = AuthenticatedParentRouteImport.update({
   id: '/parent',
   path: '/parent',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPaymentsRoute = AuthenticatedPaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedPlannerRoute = AuthenticatedPlannerRouteImport.update({
@@ -163,6 +175,7 @@ export interface FileRoutesByFullPath {
   '/genome': typeof GenomeRoute
   '/jee-mock-test': typeof JeeMockTestRoute
   '/nta-mock-test': typeof NtaMockTestRoute
+  '/pricing': typeof PricingRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/classroom': typeof AuthenticatedClassroomRoute
@@ -171,6 +184,7 @@ export interface FileRoutesByFullPath {
   '/insights': typeof AuthenticatedInsightsRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/parent': typeof AuthenticatedParentRoute
+  '/payments': typeof AuthenticatedPaymentsRoute
   '/planner': typeof AuthenticatedPlannerRoute
   '/premium': typeof AuthenticatedPremiumRoute
   '/revise': typeof AuthenticatedReviseRoute
@@ -188,6 +202,7 @@ export interface FileRoutesByTo {
   '/genome': typeof GenomeRoute
   '/jee-mock-test': typeof JeeMockTestRoute
   '/nta-mock-test': typeof NtaMockTestRoute
+  '/pricing': typeof PricingRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/classroom': typeof AuthenticatedClassroomRoute
@@ -196,6 +211,7 @@ export interface FileRoutesByTo {
   '/insights': typeof AuthenticatedInsightsRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/parent': typeof AuthenticatedParentRoute
+  '/payments': typeof AuthenticatedPaymentsRoute
   '/planner': typeof AuthenticatedPlannerRoute
   '/premium': typeof AuthenticatedPremiumRoute
   '/revise': typeof AuthenticatedReviseRoute
@@ -215,6 +231,7 @@ export interface FileRoutesById {
   '/genome': typeof GenomeRoute
   '/jee-mock-test': typeof JeeMockTestRoute
   '/nta-mock-test': typeof NtaMockTestRoute
+  '/pricing': typeof PricingRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/classroom': typeof AuthenticatedClassroomRoute
@@ -223,6 +240,7 @@ export interface FileRoutesById {
   '/_authenticated/insights': typeof AuthenticatedInsightsRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
   '/_authenticated/parent': typeof AuthenticatedParentRoute
+  '/_authenticated/payments': typeof AuthenticatedPaymentsRoute
   '/_authenticated/planner': typeof AuthenticatedPlannerRoute
   '/_authenticated/premium': typeof AuthenticatedPremiumRoute
   '/_authenticated/revise': typeof AuthenticatedReviseRoute
@@ -242,6 +260,7 @@ export interface FileRouteTypes {
     | '/genome'
     | '/jee-mock-test'
     | '/nta-mock-test'
+    | '/pricing'
     | '/sitemap.xml'
     | '/admin'
     | '/classroom'
@@ -250,6 +269,7 @@ export interface FileRouteTypes {
     | '/insights'
     | '/onboarding'
     | '/parent'
+    | '/payments'
     | '/planner'
     | '/premium'
     | '/revise'
@@ -267,6 +287,7 @@ export interface FileRouteTypes {
     | '/genome'
     | '/jee-mock-test'
     | '/nta-mock-test'
+    | '/pricing'
     | '/sitemap.xml'
     | '/admin'
     | '/classroom'
@@ -275,6 +296,7 @@ export interface FileRouteTypes {
     | '/insights'
     | '/onboarding'
     | '/parent'
+    | '/payments'
     | '/planner'
     | '/premium'
     | '/revise'
@@ -293,6 +315,7 @@ export interface FileRouteTypes {
     | '/genome'
     | '/jee-mock-test'
     | '/nta-mock-test'
+    | '/pricing'
     | '/sitemap.xml'
     | '/_authenticated/admin'
     | '/_authenticated/classroom'
@@ -301,6 +324,7 @@ export interface FileRouteTypes {
     | '/_authenticated/insights'
     | '/_authenticated/onboarding'
     | '/_authenticated/parent'
+    | '/_authenticated/payments'
     | '/_authenticated/planner'
     | '/_authenticated/premium'
     | '/_authenticated/revise'
@@ -320,6 +344,7 @@ export interface RootRouteChildren {
   GenomeRoute: typeof GenomeRoute
   JeeMockTestRoute: typeof JeeMockTestRoute
   NtaMockTestRoute: typeof NtaMockTestRoute
+  PricingRoute: typeof PricingRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiPublicRazorpayWebhookRoute: typeof ApiPublicRazorpayWebhookRoute
 }
@@ -382,6 +407,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NtaMockTestRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pricing': {
+      id: '/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof PricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sitemap.xml': {
       id: '/sitemap.xml'
       path: '/sitemap.xml'
@@ -436,6 +468,13 @@ declare module '@tanstack/react-router' {
       path: '/parent'
       fullPath: '/parent'
       preLoaderRoute: typeof AuthenticatedParentRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/payments': {
+      id: '/_authenticated/payments'
+      path: '/payments'
+      fullPath: '/payments'
+      preLoaderRoute: typeof AuthenticatedPaymentsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/planner': {
@@ -505,6 +544,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedInsightsRoute: typeof AuthenticatedInsightsRoute
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
   AuthenticatedParentRoute: typeof AuthenticatedParentRoute
+  AuthenticatedPaymentsRoute: typeof AuthenticatedPaymentsRoute
   AuthenticatedPlannerRoute: typeof AuthenticatedPlannerRoute
   AuthenticatedPremiumRoute: typeof AuthenticatedPremiumRoute
   AuthenticatedReviseRoute: typeof AuthenticatedReviseRoute
@@ -522,6 +562,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedInsightsRoute: AuthenticatedInsightsRoute,
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
   AuthenticatedParentRoute: AuthenticatedParentRoute,
+  AuthenticatedPaymentsRoute: AuthenticatedPaymentsRoute,
   AuthenticatedPlannerRoute: AuthenticatedPlannerRoute,
   AuthenticatedPremiumRoute: AuthenticatedPremiumRoute,
   AuthenticatedReviseRoute: AuthenticatedReviseRoute,
@@ -543,6 +584,7 @@ const rootRouteChildren: RootRouteChildren = {
   GenomeRoute: GenomeRoute,
   JeeMockTestRoute: JeeMockTestRoute,
   NtaMockTestRoute: NtaMockTestRoute,
+  PricingRoute: PricingRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiPublicRazorpayWebhookRoute: ApiPublicRazorpayWebhookRoute,
 }

@@ -41,6 +41,7 @@
   --color-surface-2: var(--surface-2);
   --color-mastered: var(--mastered);
   --color-improving: var(--improving);
+  --color-warning: var(--improving);
   --color-weak: var(--weak);
   --color-untouched: var(--untouched);
   --color-chart-1: var(--chart-1);
@@ -175,3 +176,6 @@
 @utility glow {
   box-shadow: var(--shadow-glow);
 }
+
+.landing-shade { background: linear-gradient(90deg, var(--background) 0%, color-mix(in oklab, var(--background) 90%, transparent) 24%, color-mix(in oklab, var(--background) 20%, transparent) 75%); }
+@media (max-width: 640px) { .landing-shade { background: color-mix(in oklab, var(--background) 78%, transparent); } }

@@ -8,3 +8,6 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Keep learning sequence in the shared learning-journey module; navigation and progress views must use the same Classroom-first order.
+- Keep subscription checkout and billing management in PaymentPanel on the authenticated payments page; pricing pages link there and never simulate paid access.

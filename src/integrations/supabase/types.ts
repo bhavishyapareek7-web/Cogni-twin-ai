@@ -71,6 +71,45 @@ export type Database = {
         }
         Relationships: []
       }
+      billing_orders: {
+        Row: {
+          amount_paise: number
+          created_at: string
+          id: string
+          mode: string
+          paid_at: string | null
+          razorpay_order_id: string | null
+          status: string
+          tier: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount_paise: number
+          created_at?: string
+          id?: string
+          mode: string
+          paid_at?: string | null
+          razorpay_order_id?: string | null
+          status?: string
+          tier: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_paise?: number
+          created_at?: string
+          id?: string
+          mode?: string
+          paid_at?: string | null
+          razorpay_order_id?: string | null
+          status?: string
+          tier?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       billing_plans: {
         Row: {
           amount_paise: number

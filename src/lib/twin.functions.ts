@@ -399,3 +399,58 @@ export const rewriteStrategy = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return row;
   });
+
+export const updateClassBoard = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({ grade: z.string().trim().min(1).max(40), board: z.string().trim().min(1).max(40) }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase.from("profiles").update(data).eq("id", context.userId);
+    if (error) throw new Error(error.message);
+    return data;
+  });
+
+/** Real per-learner overview for the Twin dashboard and Knowledge DNA (no sample data). */
+export const getTwinOverview = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context;
+    const [profile, tests, cards, sessions, memory, plan] = await Promise.all([
+      supabase.from("profiles").select("display_name, grade, board, target_exams, xp, level, streak_days, exam_date").eq("id", userId).maybeSingle(),
+      supabase.from("mock_tests").select("exam, topic, score, total, accuracy, predicted_percentile, rank_low, rank_high, created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(30),
+      supabase.from("flashcards").select("topic, ease, reviews").eq("user_id", userId),
+      supabase.from("lesson_sessions").select("topic, subject, completed").eq("user_id", userId).order("updated_at", { ascending: false }).limit(60),
+      supabase.from("twin_memory").select("kind, topic, note, created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(8),
+      supabase.from("study_plans").select("rationale, week_start").eq("user_id", userId).order("week_start", { ascending: false }).limit(1).maybeSingle(),
+    ]);
+    const topics = new Map<string, { subject: string; scores: number[]; lessons: number; done: number }>();
+    const get = (t: string, subject = "General") => {
+      const key = t.trim();
+      if (!topics.has(key)) topics.set(key, { subject, scores: [], lessons: 0, done: 0 });
+      return topics.get(key)!;
+    };
+    for (const t of tests.data ?? []) get(t.topic, t.exam).scores.push(Number(t.accuracy));
+    for (const c of cards.data ?? []) if (c.reviews > 0) get(c.topic, "Revision").scores.push(Math.max(0, Math.min(100, ((Number(c.ease) - 1.3) / 1.9) * 100)));
+    for (const s of sessions.data ?? []) { const n = get(s.topic, s.subject || "Lesson"); n.lessons++; if (s.completed) n.done++; }
+    const concepts = [...topics.entries()].map(([label, n]) => {
+      const avg = n.scores.length ? n.scores.reduce((a, b) => a + b, 0) / n.scores.length : n.done ? 60 : 0;
+      const confidence = Math.round(avg);
+      const mastery = !n.scores.length && !n.done ? "untouched" : confidence >= 75 ? "mastered" : confidence >= 50 ? "improving" : "weak";
+      return { id: label.toLowerCase(), label, subject: n.subject.split("·")[0]!.trim() || "General", confidence, mastery: mastery as "mastered" | "improving" | "weak" | "untouched", attempts: n.scores.length, lessons: n.lessons };
+    }).slice(0, 40);
+    const t = tests.data ?? [];
+    const avg = (xs: number[]) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null);
+    return {
+      profile: profile.data,
+      lessonsDone: (sessions.data ?? []).filter((s) => s.completed).length,
+      lessonsStarted: (sessions.data ?? []).length,
+      testsTaken: t.length,
+      avgAccuracy: avg(t.map((x) => Number(x.accuracy))),
+      cardsReviewed: (cards.data ?? []).filter((c) => c.reviews > 0).length,
+      latestTest: t[0] ?? null,
+      memory: memory.data ?? [],
+      planRationale: plan.data?.rationale ?? null,
+      concepts,
+    };
+  });

@@ -110,3 +110,32 @@ export async function syncSubscription(rzpSubId: string) {
   }
   return { status, until };
 }
+
+export const ACCESS_DAYS = 30;
+
+/** True only when Razorpay reports the order fully paid for the stored amount. */
+export function orderIsPaid(order: { status?: string; amount_paid?: number }, expectedPaise: number) {
+  return order.status === "paid" && order.amount_paid === expectedPaise;
+}
+
+/** The only code that marks a one-time order paid and grants 30 days of access. */
+export async function confirmOrder(rzpOrderId: string) {
+  const db = await admin();
+  const { data: row } = await db.from("billing_orders").select("*").eq("razorpay_order_id", rzpOrderId).maybeSingle();
+  if (!row) return null;
+  if (row.status === "paid") return { status: "paid" as const };
+  const order = await razorpay(`orders/${rzpOrderId}`);
+  if (!orderIsPaid(order, row.amount_paise)) return { status: "pending" as const };
+  const now = new Date();
+  const { data: updated } = await db.from("billing_orders")
+    .update({ status: "paid", paid_at: now.toISOString(), updated_at: now.toISOString() })
+    .eq("id", row.id).eq("status", "pending").select("id");
+  if (updated?.length) {
+    const { data: current } = await db.from("subscriptions").select("expires_at")
+      .eq("user_id", row.user_id).eq("status", "active").order("expires_at", { ascending: false }).limit(1).maybeSingle();
+    const base = current?.expires_at && new Date(current.expires_at) > now ? new Date(current.expires_at) : now;
+    const until = new Date(base.getTime() + ACCESS_DAYS * 86_400_000).toISOString();
+    await db.from("subscriptions").insert({ user_id: row.user_id, plan: row.tier, status: "active", expires_at: until, reason: "razorpay", note: rzpOrderId });
+  }
+  return { status: "paid" as const };
+}

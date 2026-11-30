@@ -46,7 +46,10 @@ export function twinContext(p: Record<string, unknown> | null): string {
     `Learning style: ${p["learning_style"] ?? "mixed"}; explanations: ${p["explanation_style"] ?? "balanced"}`,
     `Language: ${p["language"] ?? "English"}; daily study hours: ${p["daily_hours"] ?? 2}`,
     `Goal: ${p["learning_goal"] ?? "improve steadily"}; exam date: ${p["exam_date"] ?? "not set"}`,
-  ].join("\n");
+    p["grade"] || p["board"]
+      ? `STRICT RULE: every explanation, question, example and difficulty must follow the ${p["board"] ?? ""} syllabus for ${p["grade"] ?? "this class"} only. Do not use concepts beyond this class; if a request is outside the syllabus, say so briefly and adapt it to this class level.`
+      : "",
+  ].filter(Boolean).join("\n");
 }
 
 /** SM-2-lite scheduling for spaced repetition. */

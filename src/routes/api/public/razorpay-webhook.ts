@@ -11,6 +11,17 @@ export const Route = createFileRoute("/api/public/razorpay-webhook")({
         } catch {
           return new Response("ok");
         }
+        const orderId: unknown = body?.payload?.payment?.entity?.order_id ?? body?.payload?.order?.entity?.id;
+        if (typeof orderId === "string" && orderId.startsWith("order_")) {
+          try {
+            const { confirmOrder } = await import("@/lib/billing.server");
+            await confirmOrder(orderId);
+            return new Response("ok");
+          } catch (e) {
+            console.error("razorpay webhook", e);
+            return new Response("retry", { status: 500 });
+          }
+        }
         const subId: string | undefined =
           body?.payload?.subscription?.entity?.id ?? body?.payload?.payment?.entity?.subscription_id;
         if (!subId || typeof subId !== "string") return new Response("ok");

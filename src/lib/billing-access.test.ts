@@ -12,3 +12,12 @@ describe("billing rules", () => {
   it("cancelled keeps access until period end", () =>
     expect(accessUntil("cancelled", null, "2026-12-20T00:00:00Z", now)).toBe("2026-12-20T00:00:00Z"));
 });
+
+import { orderIsPaid } from "./billing.server";
+describe("one-time order payment", () => {
+  it("counts only fully paid orders for the stored amount", () => {
+    expect(orderIsPaid({ status: "paid", amount_paid: 5000 }, 5000)).toBe(true);
+    expect(orderIsPaid({ status: "paid", amount_paid: 100 }, 5000)).toBe(false);
+    expect(orderIsPaid({ status: "attempted", amount_paid: 0 }, 5000)).toBe(false);
+  });
+});

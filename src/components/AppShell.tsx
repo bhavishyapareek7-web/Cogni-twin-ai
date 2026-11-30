@@ -28,6 +28,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getAccess } from "@/lib/entitlements.functions";
 import { useStudyReminders } from "@/hooks/use-study-reminders";
 import { Button } from "@/components/ui/button";
+import { ClassBoardPicker } from "@/components/ClassBoardPicker";
 import { LearningJourney } from "@/components/LearningJourney";
 import { learningJourney } from "@/lib/learning-journey";
 import { cn } from "@/lib/utils";
@@ -160,6 +161,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             {isLoading ? (
               <Loader2 className="size-4 animate-spin text-muted-foreground" />
             ) : user ? (
+              <>
+              <ClassBoardPicker />
               <Button
                 size="sm"
                 variant="outline"
@@ -170,6 +173,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <LogOut className="size-4" />
                 <span className="ml-1 hidden sm:inline">Sign out</span>
               </Button>
+              </>
             ) : (
               <Button size="sm" className="ml-1 bg-neural" asChild>
                 <Link to="/auth">Sign in</Link>

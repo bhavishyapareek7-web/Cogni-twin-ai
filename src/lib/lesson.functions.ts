@@ -69,7 +69,7 @@ export const generateLesson = createServerFn({ method: "POST" })
     const p = profileRes.data;
     const personalization =
       access.premium && p
-        ? `Personalize for this learner — grade ${p.grade ?? "unspecified"} (${p.board ?? "board unspecified"}), target exams: ${(p.target_exams ?? []).join(", ") || "none"}, weak areas: ${(p.weak_subjects ?? []).join(", ") || "none"}, preferred explanation style: ${p.explanation_style ?? "balanced"}, language: ${p.language ?? "English"}. Produce 6 slides with exam-relevant depth and pre-empt the mistakes this learner tends to make.`
+        ? `Personalize for this learner — grade ${p.grade ?? "unspecified"} (${p.board ?? "board unspecified"}), target exams: ${(p.target_exams ?? []).join(", ") || "none"}, weak areas: ${(p.weak_subjects ?? []).join(", ") || "none"}, preferred explanation style: ${p.explanation_style ?? "balanced"}, language: ${p.language ?? "English"}. Produce 6 slides with exam-relevant depth and pre-empt the mistakes this learner tends to make. Strictly follow the ${p.board ?? ""} syllabus for ${p.grade ?? "this class"}; never go beyond this class level.`
         : "Produce 4 slides at a general level.";
 
     const raw = await callGateway([

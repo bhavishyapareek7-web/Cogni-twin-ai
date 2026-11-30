@@ -4,105 +4,75 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 export const getPaymentConfiguration = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .handler(async () => {
     const b = await import("@/lib/billing.server");
     let mode: string | null = null;
     try { mode = b.razorpayEnv().mode; } catch {}
-    const { data: trial, error } = await context.supabase.from("billing_trials")
-      .select("user_id").eq("user_id", context.userId).maybeSingle();
-    if (error) throw new Error(error.message);
-    return { connected: mode !== null, mode, trialEligible: !trial };
+    return { connected: mode !== null, mode };
   });
 
 export const getBilling = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data } = await context.supabase
-      .from("billing_subscriptions")
-      .select("tier, status, trial_ends_at, current_end, cancel_at_cycle_end, razorpay_subscription_id")
-      .eq("user_id", context.userId)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    return data ?? null;
+    const [orders, access] = await Promise.all([
+      context.supabase.from("billing_orders").select("tier, status, amount_paise, razorpay_order_id, paid_at, created_at")
+        .eq("user_id", context.userId).order("created_at", { ascending: false }).limit(10),
+      context.supabase.from("subscriptions").select("plan, expires_at").eq("user_id", context.userId)
+        .eq("status", "active").order("expires_at", { ascending: false }).limit(1).maybeSingle(),
+    ]);
+    const until = access.data?.expires_at && new Date(access.data.expires_at) > new Date() ? access.data.expires_at : null;
+    return { orders: orders.data ?? [], activePlan: until ? access.data!.plan : null, activeUntil: until };
   });
 
-export const startSubscription = createServerFn({ method: "POST" })
+export const startOrder = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: { tier: string }) => z.object({ tier: z.enum(["student", "organization"]) }).parse(i))
   .handler(async ({ data, context }) => {
     const b = await import("@/lib/billing.server");
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
     const { keyId, mode } = b.razorpayEnv();
-    const planId = await b.ensurePlan(data.tier);
-
-    const { data: existing } = await db
-      .from("billing_subscriptions")
-      .select("razorpay_subscription_id, status, razorpay_plan_id")
-      .eq("user_id", context.userId)
-      .eq("razorpay_plan_id", planId)
-      .eq("status", "created")
-      .maybeSingle();
-    if (existing) return { subscriptionId: existing.razorpay_subscription_id, keyId };
-
-    const { data: trial } = await db.from("billing_trials").select("user_id").eq("user_id", context.userId).maybeSingle();
-    const trialEnd = trial ? null : Math.floor(Date.now() / 1000) + b.TRIAL_DAYS * 86400;
-
-    const sub = await b.razorpay("subscriptions", {
-      method: "POST",
-      body: {
-        plan_id: planId,
-        total_count: 120,
-        customer_notify: 1,
-        notes: { userId: context.userId, tier: data.tier },
-        ...(trialEnd ? { start_at: trialEnd } : {}),
-      },
-    });
-    const { error } = await db.from("billing_subscriptions").insert({
-      user_id: context.userId,
-      tier: data.tier,
-      mode,
-      razorpay_subscription_id: sub.id,
-      razorpay_plan_id: planId,
-      status: sub.status ?? "created",
-      trial_ends_at: trialEnd ? new Date(trialEnd * 1000).toISOString() : null,
-    });
+    const amount = b.TIERS[data.tier].amountPaise;
+    const { data: existing } = await db.from("billing_orders").select("razorpay_order_id")
+      .eq("user_id", context.userId).eq("tier", data.tier).eq("mode", mode).eq("amount_paise", amount)
+      .eq("status", "pending").not("razorpay_order_id", "is", null)
+      .gte("created_at", new Date(Date.now() - 6 * 3600_000).toISOString()).limit(1).maybeSingle();
+    if (existing?.razorpay_order_id) return { orderId: existing.razorpay_order_id, amount, keyId };
+    const { data: row, error } = await db.from("billing_orders")
+      .insert({ user_id: context.userId, tier: data.tier, mode, amount_paise: amount }).select("id").single();
     if (error) throw new Error(error.message);
-    return { subscriptionId: sub.id as string, keyId };
+    const order = await b.razorpay("orders", { method: "POST",
+      body: { amount, currency: "INR", receipt: row.id.slice(0, 36), notes: { orderId: row.id, tier: data.tier } } });
+    await db.from("billing_orders").update({ razorpay_order_id: order.id }).eq("id", row.id);
+    return { orderId: order.id as string, amount, keyId };
   });
 
-async function ownedSub(supabase: any, userId: string, id: string) {
-  const { data } = await supabase
-    .from("billing_subscriptions")
-    .select("razorpay_subscription_id, status")
-    .eq("user_id", userId)
-    .eq("razorpay_subscription_id", id)
-    .maybeSingle();
-  if (!data) throw new Error("Subscription not found");
-  return data;
-}
-
-export const confirmSubscription = createServerFn({ method: "POST" })
+export const confirmPayment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: { subscriptionId: string }) => z.object({ subscriptionId: z.string().min(5).max(64) }).parse(i))
+  .inputValidator((i: { orderId: string }) => z.object({ orderId: z.string().min(5).max(64) }).parse(i))
   .handler(async ({ data, context }) => {
-    await ownedSub(context.supabase, context.userId, data.subscriptionId);
-    const { syncSubscription } = await import("@/lib/billing.server");
-    return syncSubscription(data.subscriptionId);
+    const { data: own } = await context.supabase.from("billing_orders").select("id")
+      .eq("user_id", context.userId).eq("razorpay_order_id", data.orderId).maybeSingle();
+    if (!own) throw new Error("Payment not found");
+    const { confirmOrder } = await import("@/lib/billing.server");
+    return confirmOrder(data.orderId);
   });
 
-export const cancelSubscription = createServerFn({ method: "POST" })
+export const getTrialStatus = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: { subscriptionId: string }) => z.object({ subscriptionId: z.string().min(5).max(64) }).parse(i))
-  .handler(async ({ data, context }) => {
-    const row = await ownedSub(context.supabase, context.userId, data.subscriptionId);
-    const b = await import("@/lib/billing.server");
-    const atEnd = row.status === "active" || row.status === "pending";
-    await b.razorpay(`subscriptions/${data.subscriptionId}/cancel`, {
-      method: "POST",
-      body: { cancel_at_cycle_end: atEnd ? 1 : 0 },
-    });
+  .handler(async ({ context }) => {
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
-    if (atEnd) await db.from("billing_subscriptions").update({ cancel_at_cycle_end: true }).eq("razorpay_subscription_id", data.subscriptionId);
-    return b.syncSubscription(data.subscriptionId);
+    const { data } = await db.from("billing_trials").select("user_id").eq("user_id", context.userId).maybeSingle();
+    return { eligible: !data };
+  });
+
+export const startTrial = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { TRIAL_DAYS } = await import("@/lib/billing.server");
+    const { data: used } = await db.from("billing_trials").upsert({ user_id: context.userId }, { onConflict: "user_id", ignoreDuplicates: true }).select("user_id");
+    if (!used?.length) throw new Error("Your free trial has already been used.");
+    const until = new Date(Date.now() + TRIAL_DAYS * 86_400_000).toISOString();
+    await db.from("subscriptions").insert({ user_id: context.userId, plan: "student", status: "active", expires_at: until, reason: "trial", note: "7-day free trial" });
+    return { until };
   });

@@ -58,7 +58,7 @@ export function PaymentPanel() {
     const id = pending?.razorpay_order_id;
     if (!id || checked.current.has(id)) return;
     checked.current.add(id);
-    confirm({ data: { orderId: id } }).then((r) => r?.status === "paid" && refresh()).catch(() => {});
+    confirm({ data: { orderId: id } }).then((r) => { if (r?.status === "paid") void refresh(); }).catch(() => {});
   }, [pending?.razorpay_order_id]);
   const pay = useMutation({
     mutationFn: async () => {

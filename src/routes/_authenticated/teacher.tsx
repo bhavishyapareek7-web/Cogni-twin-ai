@@ -17,9 +17,11 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { StudentReportCard } from "@/components/StudentReportCard";
 import {
   addOrgMember,
   assignStudentToTeacher,
+  getOrgMemberReportCard,
   getOrgOverview,
   getTeacherOverview,
   removeTeacherAssignment,
@@ -51,6 +53,7 @@ function TeacherDashboard() {
   const queryClient = useQueryClient();
   const loadTeacher = useServerFn(getTeacherOverview);
   const loadOrg = useServerFn(getOrgOverview);
+  const loadReport = useServerFn(getOrgMemberReportCard);
   const addMember = useServerFn(addOrgMember);
   const assignStudent = useServerFn(assignStudentToTeacher);
   const removeAssignment = useServerFn(removeTeacherAssignment);
@@ -58,6 +61,7 @@ function TeacherDashboard() {
   const [role, setRole] = useState<"student" | "teacher">("student");
   const [teacherId, setTeacherId] = useState("");
   const [studentId, setStudentId] = useState("");
+  const [reportMemberId, setReportMemberId] = useState<string | null>(null);
 
   const teacherQuery = useQuery({
     queryKey: ["teacher-overview"],
@@ -66,6 +70,13 @@ function TeacherDashboard() {
   const orgQuery = useQuery({
     queryKey: ["org-overview"],
     queryFn: () => loadOrg({}),
+  });
+  const isOrgAdmin = orgQuery.data?.isOrgAdmin ?? false;
+  const reportQuery = useQuery({
+    queryKey: ["org-member-report", reportMemberId],
+    queryFn: () => loadReport({ data: { userId: reportMemberId! } }),
+    enabled: isOrgAdmin && !!reportMemberId,
+    retry: false,
   });
 
   const refreshOverview = () => {
@@ -119,7 +130,6 @@ function TeacherDashboard() {
   const students = teacherQuery.data?.students ?? [];
   const members = orgQuery.data?.members ?? [];
   const assignments = orgQuery.data?.assignments ?? [];
-  const isOrgAdmin = orgQuery.data?.isOrgAdmin ?? false;
   const orgTeachers = members.filter((member) => member.role === "teacher");
   const orgStudents = members.filter((member) => member.role === "student");
   const loading = teacherQuery.isLoading || orgQuery.isLoading;
@@ -331,7 +341,8 @@ function TeacherDashboard() {
                         <th className="pb-2 pr-4 font-medium">Name</th>
                         <th className="pb-2 pr-4 font-medium">Role</th>
                         <th className="pb-2 pr-4 font-medium">Level</th>
-                        <th className="pb-2 font-medium">Lessons done</th>
+                        <th className="pb-2 pr-4 font-medium">Lessons done</th>
+                        {isOrgAdmin && <th className="pb-2 font-medium">Report</th>}
                       </tr>
                     </thead>
                     <tbody>
@@ -340,13 +351,37 @@ function TeacherDashboard() {
                           <td className="py-2.5 pr-4 font-medium">{member.name}</td>
                           <td className="py-2.5 pr-4 capitalize">{member.role}</td>
                           <td className="py-2.5 pr-4">{member.level}</td>
-                          <td className="py-2.5">{member.lessonsDone}</td>
+                          <td className="py-2.5 pr-4">{member.lessonsDone}</td>
+                          {isOrgAdmin && (
+                            <td className="py-2.5">
+                              <Button size="sm" variant="outline" onClick={() => setReportMemberId(member.memberId)}>
+                                Report card
+                              </Button>
+                            </td>
+                          )}
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
               </section>
+            )}
+
+            {reportMemberId && (
+              <div aria-live="polite">
+                {reportQuery.isLoading ? (
+                  <div className="panel grid place-items-center p-10">
+                    <Loader2 className="size-5 animate-spin text-muted-foreground" />
+                  </div>
+                ) : reportQuery.error ? (
+                  <div className="panel p-5 text-sm text-destructive">
+                    {reportQuery.error instanceof Error ? reportQuery.error.message : "Could not load this report card."}
+                    <Button size="sm" variant="ghost" className="ml-2" onClick={() => setReportMemberId(null)}>Close</Button>
+                  </div>
+                ) : reportQuery.data ? (
+                  <StudentReportCard report={reportQuery.data} onClose={() => setReportMemberId(null)} />
+                ) : null}
+              </div>
             )}
           </div>
         )}

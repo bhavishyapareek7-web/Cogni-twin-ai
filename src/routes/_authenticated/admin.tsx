@@ -17,8 +17,10 @@ import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getAccess, claimSuperAdmin } from "@/lib/entitlements.functions";
+import { StudentReportCard } from "@/components/StudentReportCard";
 import {
   adminBulkGrant,
+  adminGetReportCard,
   adminGrantPremium,
   adminListUsers,
   adminOverview,
@@ -66,6 +68,7 @@ function AdminPage() {
   const bulk = useServerFn(adminBulkGrant);
   const setFlag = useServerFn(adminSetFeatureFlag);
   const setSuspended = useServerFn(adminSetSuspended);
+  const loadReport = useServerFn(adminGetReportCard);
 
   const [query, setQuery] = useState("");
   const [email, setEmail] = useState("");
@@ -73,6 +76,7 @@ function AdminPage() {
   const [reason, setReason] = useState("");
   const [bulkText, setBulkText] = useState("");
   const [bulkResults, setBulkResults] = useState<Array<{ email: string; status: string }>>([]);
+  const [reportUserId, setReportUserId] = useState<string | null>(null);
 
   const access = useQuery({ queryKey: ["access"], queryFn: () => loadAccess({}) });
   const isAdmin = access.data?.isAdmin ?? false;
@@ -87,6 +91,12 @@ function AdminPage() {
     queryKey: ["admin-users", query],
     queryFn: () => listUsers({ data: { query } }),
     enabled: isAdmin,
+  });
+  const report = useQuery({
+    queryKey: ["admin-report-card", reportUserId],
+    queryFn: () => loadReport({ data: { userId: reportUserId! } }),
+    enabled: isAdmin && !!reportUserId,
+    retry: false,
   });
 
   const refresh = () => {
@@ -406,6 +416,13 @@ function AdminPage() {
                       <div className="flex flex-wrap gap-2">
                         <Button
                           size="sm"
+                          variant="secondary"
+                          onClick={() => setReportUserId(u.id)}
+                        >
+                          Report card
+                        </Button>
+                        <Button
+                          size="sm"
                           variant="outline"
                           onClick={() => {
                             setEmail(u.email);
@@ -447,6 +464,23 @@ function AdminPage() {
             )}
           </div>
         </section>
+
+        {reportUserId && (
+          <div aria-live="polite">
+            {report.isLoading ? (
+              <div className="panel grid place-items-center p-10">
+                <Loader2 className="size-5 animate-spin text-muted-foreground" />
+              </div>
+            ) : report.error ? (
+              <div className="panel p-5 text-sm text-destructive">
+                {report.error instanceof Error ? report.error.message : "Could not load this report card."}
+                <Button size="sm" variant="ghost" className="ml-2" onClick={() => setReportUserId(null)}>Close</Button>
+              </div>
+            ) : report.data ? (
+              <StudentReportCard report={report.data} onClose={() => setReportUserId(null)} />
+            ) : null}
+          </div>
+        )}
 
         <section className="panel p-5">
           <p className="flex items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground">

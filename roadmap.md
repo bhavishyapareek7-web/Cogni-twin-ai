@@ -16,3 +16,5 @@
 - [ ] Add a dedicated Razorpay payment interface and verify checkout availability.
 - [ ] Refresh the landing page with a Classroom-first learning journey.
 - [ ] Arrange navigation and sign-in journey: Classroom, then Twin, then study tools.
+- [ ] Replace Twin dashboard and Knowledge DNA sample data with each student's real lessons, tests and revision.
+- [ ] Add platform-admin and organisation-admin report cards for every permitted user's learning activity.

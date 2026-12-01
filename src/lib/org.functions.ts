@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
+import { canOpenOrgReport } from "@/lib/report-access";
 
 async function importAdmin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -105,6 +106,28 @@ export const getOrgOverview = createServerFn({ method: "GET" })
       studentName: names.get(assignment.student_id) ?? "Student",
     }));
     return { isOrgAdmin, members, assignments };
+  });
+
+/** Organisation admins can open reports only for members of their own organisation. */
+export const getOrgMemberReportCard = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { userId: string }) =>
+    z.object({ userId: z.string().uuid() }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const isOrgAdmin = await hasOrgAdminRole(context.supabase, context.userId);
+    const { data: membership } = await context.supabase
+      .from("org_members")
+      .select("id")
+      .eq("org_id", context.userId)
+      .eq("member_id", data.userId)
+      .maybeSingle();
+    if (!canOpenOrgReport(isOrgAdmin, !!membership)) {
+      throw new Error("This user is not a member of your organisation.");
+    }
+    const admin = await importAdmin();
+    const { buildStudentReportCard } = await import("@/lib/report-card.server");
+    return buildStudentReportCard(admin, data.userId);
   });
 
 /** Organization admin adds a student or teacher by their login email. */

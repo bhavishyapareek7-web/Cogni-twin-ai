@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAdminRole } from "@/lib/access.server";
+import { hasPlatformReportAccess } from "@/lib/report-access";
 
 const PLANS = ["premium", "lifetime"] as const;
 
@@ -123,6 +124,29 @@ export const adminListUsers = createServerFn({ method: "POST" })
           (u.displayName ?? "").toLowerCase().includes(q),
       )
       .slice(0, 100);
+  });
+
+/** Full learning report for any user. Platform reporting admins only. */
+export const adminGetReportCard = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { userId: string }) =>
+    z.object({ userId: z.string().uuid() }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: roleRows } = await context.supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", context.userId);
+    if (!hasPlatformReportAccess((roleRows ?? []).map((row) => row.role as string))) {
+      throw new Error("Administrator report access required.");
+    }
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [{ data: authUser }, { buildStudentReportCard }] = await Promise.all([
+      supabaseAdmin.auth.admin.getUserById(data.userId),
+      import("@/lib/report-card.server"),
+    ]);
+    if (!authUser.user) throw new Error("User not found.");
+    return buildStudentReportCard(supabaseAdmin, data.userId, authUser.user.email ?? null);
   });
 
 /** Grant or extend Premium for one learner. Always audit-logged. */

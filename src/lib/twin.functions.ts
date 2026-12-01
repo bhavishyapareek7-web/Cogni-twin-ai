@@ -3,6 +3,13 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { chat, parseJson, schedule, twinContext } from "@/lib/ai.server";
 import { calculateMockResult } from "@/lib/exam-scoring";
+import {
+  buildConceptProgress,
+  summarizeProgress,
+  type ProgressCard,
+  type ProgressLesson,
+  type ProgressTest,
+} from "@/lib/progress";
 
 export const getTwin = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -416,41 +423,80 @@ export const getTwinOverview = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
-    const [profile, tests, cards, sessions, memory, plan] = await Promise.all([
-      supabase.from("profiles").select("display_name, grade, board, target_exams, xp, level, streak_days, exam_date").eq("id", userId).maybeSingle(),
-      supabase.from("mock_tests").select("exam, topic, score, total, accuracy, predicted_percentile, rank_low, rank_high, created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(30),
-      supabase.from("flashcards").select("topic, ease, reviews").eq("user_id", userId),
-      supabase.from("lesson_sessions").select("topic, subject, completed").eq("user_id", userId).order("updated_at", { ascending: false }).limit(60),
-      supabase.from("twin_memory").select("kind, topic, note, created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(8),
-      supabase.from("study_plans").select("rationale, week_start").eq("user_id", userId).order("week_start", { ascending: false }).limit(1).maybeSingle(),
+    const [profileRes, testsRes, cardsRes, sessionsRes, memoryRes, planRes] = await Promise.all([
+      supabase
+        .from("profiles")
+        .select("display_name, grade, board, target_exams, xp, level, streak_days, exam_date")
+        .eq("id", userId)
+        .maybeSingle(),
+      supabase
+        .from("mock_tests")
+        .select("exam, topic, score, total, accuracy, predicted_percentile, rank_low, rank_high, created_at")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(5000),
+      supabase
+        .from("flashcards")
+        .select("topic, ease, reviews, due_on, updated_at")
+        .eq("user_id", userId)
+        .limit(5000),
+      supabase
+        .from("lesson_sessions")
+        .select("topic, subject, completed, slide_index, updated_at")
+        .eq("user_id", userId)
+        .order("updated_at", { ascending: false })
+        .limit(5000),
+      supabase
+        .from("twin_memory")
+        .select("kind, topic, note, created_at")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(8),
+      supabase
+        .from("study_plans")
+        .select("rationale, week_start")
+        .eq("user_id", userId)
+        .order("week_start", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
     ]);
-    const topics = new Map<string, { subject: string; scores: number[]; lessons: number; done: number }>();
-    const get = (t: string, subject = "General") => {
-      const key = t.trim();
-      if (!topics.has(key)) topics.set(key, { subject, scores: [], lessons: 0, done: 0 });
-      return topics.get(key)!;
-    };
-    for (const t of tests.data ?? []) get(t.topic, t.exam).scores.push(Number(t.accuracy));
-    for (const c of cards.data ?? []) if (c.reviews > 0) get(c.topic, "Revision").scores.push(Math.max(0, Math.min(100, ((Number(c.ease) - 1.3) / 1.9) * 100)));
-    for (const s of sessions.data ?? []) { const n = get(s.topic, s.subject || "Lesson"); n.lessons++; if (s.completed) n.done++; }
-    const concepts = [...topics.entries()].map(([label, n]) => {
-      const avg = n.scores.length ? n.scores.reduce((a, b) => a + b, 0) / n.scores.length : n.done ? 60 : 0;
-      const confidence = Math.round(avg);
-      const mastery = !n.scores.length && !n.done ? "untouched" : confidence >= 75 ? "mastered" : confidence >= 50 ? "improving" : "weak";
-      return { id: label.toLowerCase(), label, subject: n.subject.split("·")[0]!.trim() || "General", confidence, mastery: mastery as "mastered" | "improving" | "weak" | "untouched", attempts: n.scores.length, lessons: n.lessons };
-    }).slice(0, 40);
-    const t = tests.data ?? [];
-    const avg = (xs: number[]) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : null);
+
+    const tests: ProgressTest[] = (testsRes.data ?? []).map((row) => ({
+      exam: row.exam,
+      topic: row.topic,
+      score: Number(row.score),
+      total: Number(row.total),
+      accuracy: Number(row.accuracy),
+      predictedPercentile: row.predicted_percentile,
+      rankLow: row.rank_low,
+      rankHigh: row.rank_high,
+      createdAt: row.created_at,
+    }));
+    const cards: ProgressCard[] = (cardsRes.data ?? []).map((row) => ({
+      topic: row.topic,
+      ease: Number(row.ease),
+      reviews: row.reviews,
+      dueOn: row.due_on,
+      updatedAt: row.updated_at,
+    }));
+    const lessons: ProgressLesson[] = (sessionsRes.data ?? []).map((row) => ({
+      topic: row.topic,
+      subject: row.subject,
+      completed: row.completed,
+      slideIndex: row.slide_index,
+      updatedAt: row.updated_at,
+    }));
+    const today = new Date().toISOString().slice(0, 10);
+
     return {
-      profile: profile.data,
-      lessonsDone: (sessions.data ?? []).filter((s) => s.completed).length,
-      lessonsStarted: (sessions.data ?? []).length,
-      testsTaken: t.length,
-      avgAccuracy: avg(t.map((x) => Number(x.accuracy))),
-      cardsReviewed: (cards.data ?? []).filter((c) => c.reviews > 0).length,
-      latestTest: t[0] ?? null,
-      memory: memory.data ?? [],
-      planRationale: plan.data?.rationale ?? null,
-      concepts,
+      profile: profileRes.data,
+      summary: summarizeProgress({ tests, cards, lessons, today }),
+      latestTest: tests[0] ?? null,
+      recentTests: tests.slice(0, 8),
+      recentSessions: lessons.slice(0, 6),
+      memory: memoryRes.data ?? [],
+      planRationale: planRes.data?.rationale ?? null,
+      planWeekStart: planRes.data?.week_start ?? null,
+      concepts: buildConceptProgress({ tests, cards, lessons }),
     };
   });

@@ -16,6 +16,9 @@ export type AccessSnapshot = {
 
 /** Server-side truth for what a learner can access. Never trust the client for this. */
 export async function getAccessSnapshot(supabase: Client, userId: string): Promise<AccessSnapshot> {
+  // Internal switches are not directly readable by learners. This helper runs
+  // only after authenticated middleware, and returns derived feature access.
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const [premiumRes, subRes, rolesRes, featuresRes, flagsRes, entRes, usageRes] = await Promise.all([
     supabase
       .from("subscriptions")
@@ -33,10 +36,12 @@ export async function getAccessSnapshot(supabase: Client, userId: string): Promi
       .maybeSingle(),
     supabase.from("user_roles").select("role").eq("user_id", userId),
     supabase.from("features").select("id, name, description, status").eq("status", "active"),
-    supabase.from("feature_flags").select("feature, enabled"),
+    supabaseAdmin.from("feature_flags").select("feature, enabled"),
     supabase.from("entitlements").select("feature, status, expires_at").eq("user_id", userId),
     supabase.from("ai_usage").select("kind, amount").eq("user_id", userId),
   ]);
+
+  if (flagsRes.error) throw new Error("Could not check feature availability.");
 
   const premium = (premiumRes.data ?? []).some(
     (s) => !s.expires_at || new Date(s.expires_at).getTime() > Date.now(),

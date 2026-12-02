@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canOpenOrgReport, hasPlatformReportAccess } from "./report-access";
+import { hasPlatformReportAccess } from "./report-access";
 
 describe("report-card access", () => {
   it("allows only platform reporting admin roles to open every-user reports", () => {
@@ -11,9 +11,10 @@ describe("report-card access", () => {
     expect(hasPlatformReportAccess([])).toBe(false);
   });
 
-  it("requires organisation admin rights and membership of that organisation", () => {
-    expect(canOpenOrgReport(true, true)).toBe(true);
-    expect(canOpenOrgReport(true, false)).toBe(false);
-    expect(canOpenOrgReport(false, true)).toBe(false);
+  it("denies report cards to organisation admins, teachers, parents and students", () => {
+    for (const role of ["org_admin", "teacher", "parent", "student"]) {
+      expect(hasPlatformReportAccess([role])).toBe(false);
+    }
+    expect(hasPlatformReportAccess(["org_admin", "teacher", "parent"])).toBe(false);
   });
 });

@@ -6,6 +6,3 @@ export function hasPlatformReportAccess(roles: string[]): boolean {
   );
 }
 
-export function canOpenOrgReport(isOrgAdmin: boolean, isMember: boolean): boolean {
-  return isOrgAdmin && isMember;
-}

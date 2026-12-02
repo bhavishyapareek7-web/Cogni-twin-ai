@@ -11,3 +11,4 @@
 
 - Keep learning sequence in the shared learning-journey module; navigation and progress views must use the same Classroom-first order.
 - Keep subscription checkout and billing management in PaymentPanel on the authenticated payments page; pricing pages link there and never simulate paid access.
+- Keep detailed report reads in adminGetReportCard with shared report-access authorization; do not add an organisation report endpoint, so dashboard controls cannot bypass platform authorization.

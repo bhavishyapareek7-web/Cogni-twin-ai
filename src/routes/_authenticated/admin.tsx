@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getAccess, claimSuperAdmin } from "@/lib/entitlements.functions";
 import { StudentReportCard } from "@/components/StudentReportCard";
+import { hasPlatformReportAccess } from "@/lib/report-access";
 import {
   adminBulkGrant,
   adminGetReportCard,
@@ -81,6 +82,7 @@ function AdminPage() {
   const access = useQuery({ queryKey: ["access"], queryFn: () => loadAccess({}) });
   const isAdmin = access.data?.isAdmin ?? false;
   const isSuper = access.data?.roles.includes("super_admin") ?? false;
+  const canViewReports = hasPlatformReportAccess(access.data?.roles ?? []);
 
   const stats = useQuery({
     queryKey: ["admin-overview"],
@@ -94,8 +96,11 @@ function AdminPage() {
   });
   const report = useQuery({
     queryKey: ["admin-report-card", reportUserId],
-    queryFn: () => loadReport({ data: { userId: reportUserId! } }),
-    enabled: isAdmin && !!reportUserId,
+    queryFn: () => {
+      if (!reportUserId) throw new Error("Select an account to open its report card.");
+      return loadReport({ data: { userId: reportUserId } });
+    },
+    enabled: canViewReports && !!reportUserId,
     retry: false,
   });
 
@@ -414,13 +419,13 @@ function AdminPage() {
                     </td>
                     <td className="py-2">
                       <div className="flex flex-wrap gap-2">
-                        <Button
+                        {canViewReports && <Button
                           size="sm"
                           variant="secondary"
                           onClick={() => setReportUserId(u.id)}
                         >
                           Report card
-                        </Button>
+                        </Button>}
                         <Button
                           size="sm"
                           variant="outline"
@@ -465,7 +470,7 @@ function AdminPage() {
           </div>
         </section>
 
-        {reportUserId && (
+        {canViewReports && reportUserId && (
           <div aria-live="polite">
             {report.isLoading ? (
               <div className="panel grid place-items-center p-10">

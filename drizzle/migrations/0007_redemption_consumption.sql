@@ -1,0 +1,1 @@
+ALTER TABLE public.redemptions ADD COLUMN IF NOT EXISTS consumed_at timestamptz;

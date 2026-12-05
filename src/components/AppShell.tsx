@@ -1,3 +1,4 @@
+import { getRewardState } from "@/lib/points.functions";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -76,6 +77,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   });
 
 
+  const loadRewards = useServerFn(getRewardState);
+  const { data: rewardState } = useQuery({
+    queryKey: ["reward-state"],
+    queryFn: () => loadRewards({}),
+    enabled: !!user,
+    staleTime: 60_000,
+  });
+
   useStudyReminders(!!user);
 
   const signOut = async () => {
@@ -86,7 +95,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen">
+    <div className={cn("min-h-screen bg-background text-foreground", rewardState?.nebulaTheme && "theme-nebula")}>
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 backdrop-blur-xl">
         <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 py-3 sm:px-6">
           <Link to="/" className="flex min-w-0 items-center gap-2.5">

@@ -45,6 +45,7 @@ function RewardsPage() {
       if (result.ok) {
         toast.success("Reward redeemed! Enjoy it.");
         void queryClient.invalidateQueries({ queryKey: ["points"] });
+        void queryClient.invalidateQueries({ queryKey: ["reward-state"] });
       } else {
         toast.error(result.reason ?? "Could not redeem that reward");
       }
@@ -106,6 +107,42 @@ function RewardsPage() {
                 );
               })}
             </div>
+
+            {data?.state && (
+              <section className="panel mt-8 p-5">
+                <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold">
+                  <Sparkles className="size-4 text-accent" /> Your active rewards
+                </h2>
+                <ul className="grid gap-2 text-sm sm:grid-cols-2">
+                  <li className="text-muted-foreground">
+                    Golden Avatar Glow:{" "}
+                    <span className="font-medium text-foreground">
+                      {data.state.avatarGlowUntil
+                        ? `on in Classroom until ${new Date(data.state.avatarGlowUntil).toLocaleDateString()}`
+                        : "not active"}
+                    </span>
+                  </li>
+                  <li className="text-muted-foreground">
+                    Nebula Theme:{" "}
+                    <span className="font-medium text-foreground">
+                      {data.state.nebulaTheme ? "applied to every page" : "not owned"}
+                    </span>
+                  </li>
+                  <li className="text-muted-foreground">
+                    Extra Mock Tests:{" "}
+                    <span className="font-medium text-foreground">
+                      {data.state.mockTestPasses} left — pick up to 30 questions on the Tests page
+                    </span>
+                  </li>
+                  <li className="text-muted-foreground">
+                    Streak Shields:{" "}
+                    <span className="font-medium text-foreground">
+                      {data.state.streakShields} ready — used automatically if you miss one day
+                    </span>
+                  </li>
+                </ul>
+              </section>
+            )}
 
             <section className="panel mt-8 p-5">
               <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold">

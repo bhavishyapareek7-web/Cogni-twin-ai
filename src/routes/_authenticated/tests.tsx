@@ -1,3 +1,5 @@
+import { getRewardState } from "@/lib/points.functions";
+import { FREE_TEST_MAX, PASS_TEST_MAX } from "@/lib/rewards";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -61,6 +63,10 @@ function Tests() {
   const [topic, setTopic] = useState("");
   const [level, setLevel] = useState<(typeof LEVELS)[number]>("exam");
   const [count, setCount] = useState(5);
+  const loadRewards = useServerFn(getRewardState);
+  const rewards = useQuery({ queryKey: ["reward-state"], queryFn: () => loadRewards({}) });
+  const passes = rewards.data?.mockTestPasses ?? 0;
+  const maxCount = passes > 0 ? PASS_TEST_MAX : FREE_TEST_MAX;
   const [questions, setQuestions] = useState<Question[] | null>(null);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [seconds, setSeconds] = useState(0);
@@ -88,6 +94,10 @@ function Tests() {
     mutationFn: () =>
       build({ data: { exam, topic: topic.trim(), count, difficulty: level } }),
     onSuccess: (res) => {
+      if (count > FREE_TEST_MAX) {
+        toast.success("Extra Mock Test pass used.");
+        void qc.invalidateQueries({ queryKey: ["reward-state"] });
+      }
       setQuestions(res.questions);
       setAnswers({});
       setResult(null);
@@ -212,8 +222,8 @@ function Tests() {
               value={count}
               type="number"
               min={3}
-              max={15}
-              onChange={(e) => setCount(Number(e.target.value) || 5)}
+              max={maxCount}
+              onChange={(e) => setCount(Math.min(maxCount, Number(e.target.value) || 5))}
               className="bg-background sm:w-24"
             />
             <Button type="submit" className="bg-neural" disabled={buildMutation.isPending}>
@@ -226,6 +236,11 @@ function Tests() {
               )}
             </Button>
           </form>
+          {passes > 0 && (
+            <p className="text-xs text-accent">
+              You have {passes} Extra Mock Test pass{passes === 1 ? "" : "es"} — choose more than {FREE_TEST_MAX} questions (up to {PASS_TEST_MAX}) to use one.
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
             {LEVELS.map((l) => (
               <button

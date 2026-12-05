@@ -179,3 +179,19 @@
 
 .landing-shade { background: linear-gradient(90deg, var(--background) 0%, color-mix(in oklab, var(--background) 90%, transparent) 24%, color-mix(in oklab, var(--background) 20%, transparent) 75%); }
 @media (max-width: 640px) { .landing-shade { background: color-mix(in oklab, var(--background) 78%, transparent); } }
+
+/* Nebula Theme reward: deep-space look applied to signed-in pages. */
+.theme-nebula {
+  --background: oklch(0.12 0.05 265);
+  --surface: oklch(0.17 0.06 268);
+  --surface-2: oklch(0.22 0.07 272);
+  --card: oklch(0.17 0.06 268);
+  --primary: oklch(0.66 0.22 330);
+  --primary-glow: oklch(0.8 0.15 330);
+  --accent: oklch(0.82 0.13 180);
+  background-image:
+    radial-gradient(ellipse at 15% 10%, oklch(0.45 0.2 320 / 0.25), transparent 50%),
+    radial-gradient(ellipse at 85% 30%, oklch(0.5 0.15 200 / 0.2), transparent 55%),
+    radial-gradient(ellipse at 50% 100%, oklch(0.4 0.18 280 / 0.25), transparent 60%);
+  background-attachment: fixed;
+}

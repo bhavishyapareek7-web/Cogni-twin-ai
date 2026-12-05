@@ -703,6 +703,7 @@ export type Database = {
       }
       redemptions: {
         Row: {
+          consumed_at: string | null
           created_at: string
           id: string
           points_spent: number
@@ -711,6 +712,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          consumed_at?: string | null
           created_at?: string
           id?: string
           points_spent: number
@@ -718,6 +720,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          consumed_at?: string | null
           created_at?: string
           id?: string
           points_spent?: number

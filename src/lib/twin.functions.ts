@@ -3,6 +3,8 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { chat, parseJson, schedule, twinContext } from "@/lib/ai.server";
 import { calculateMockResult } from "@/lib/exam-scoring";
+import { nextStreak, FREE_TEST_MAX, PASS_TEST_MAX } from "@/lib/rewards";
+import { consumeReward, countUnusedRewards } from "@/lib/rewards.server";
 import {
   buildConceptProgress,
   summarizeProgress,
@@ -92,14 +94,10 @@ export const awardXp = createServerFn({ method: "POST" })
       .maybeSingle();
     const today = new Date();
     const todayStr = today.toISOString().slice(0, 10);
-    const yesterday = new Date(today.getTime() - 86400000).toISOString().slice(0, 10);
     const last = p?.last_active_on ?? null;
-    const streak =
-      last === todayStr
-        ? (p?.streak_days ?? 1)
-        : last === yesterday
-          ? (p?.streak_days ?? 0) + 1
-          : 1;
+    const shields = last && last !== todayStr ? await countUnusedRewards(userId, "streak-shield") : 0;
+    let { streak, usedShield } = nextStreak(last, todayStr, p?.streak_days ?? 0, shields);
+    if (usedShield && !(await consumeReward(userId, "streak-shield"))) streak = 1;
     const xp = (p?.xp ?? 0) + data.amount;
     const level = Math.max(1, Math.floor(xp / 500) + 1);
     await supabase
@@ -269,13 +267,17 @@ export const generateMockTest = createServerFn({ method: "POST" })
       .object({
         exam: z.string().trim().min(1).max(40),
         topic: z.string().trim().min(2).max(120),
-        count: z.number().int().min(3).max(15),
+        count: z.number().int().min(3).max(PASS_TEST_MAX),
         difficulty: z.enum(["easy", "medium", "hard", "exam", "olympiad"]),
       })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
+    // Tests longer than the free limit use one "Extra Mock Test" reward.
+    if (data.count > FREE_TEST_MAX && !(await consumeReward(userId, "mock-test-pass"))) {
+      throw new Error(`Tests over ${FREE_TEST_MAX} questions need an Extra Mock Test pass from Rewards.`);
+    }
     const { data: profile } = await supabase
       .from("profiles")
       .select("*")

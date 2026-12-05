@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { computeRewardState } from "@/lib/rewards";
 
 /** Points balance, recent activity and the rewards catalog for the signed-in learner. */
 export const getPoints = createServerFn({ method: "GET" })
@@ -16,13 +17,17 @@ export const getPoints = createServerFn({ method: "GET" })
       context.supabase.from("rewards").select("id, name, description, cost").eq("status", "active"),
       context.supabase
         .from("redemptions")
-        .select("reward_id, points_spent, created_at")
+        .select("reward_id, points_spent, created_at, consumed_at")
         .eq("user_id", context.userId)
         .order("created_at", { ascending: false })
-        .limit(20),
+        .limit(200),
     ]);
     const ledger = ledgerRes.data ?? [];
+    const rows = redemptionsRes.data ?? [];
     return {
+      state: computeRewardState(
+        rows.map((r) => ({ rewardId: r.reward_id, createdAt: r.created_at, consumedAt: r.consumed_at })),
+      ),
       balance: ledger.reduce((sum, e) => sum + e.points, 0),
       ledger: ledger.map((e) => ({
         kind: e.kind,
@@ -40,8 +45,22 @@ export const getPoints = createServerFn({ method: "GET" })
         rewardId: r.reward_id,
         pointsSpent: r.points_spent,
         createdAt: r.created_at,
+        consumedAt: r.consumed_at,
       })),
     };
+  });
+
+/** What the learner's purchased rewards currently unlock (glow, theme, passes, shields). */
+export const getRewardState = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data } = await context.supabase
+      .from("redemptions")
+      .select("reward_id, created_at, consumed_at")
+      .eq("user_id", context.userId);
+    return computeRewardState(
+      (data ?? []).map((r) => ({ rewardId: r.reward_id, createdAt: r.created_at, consumedAt: r.consumed_at })),
+    );
   });
 
 /**

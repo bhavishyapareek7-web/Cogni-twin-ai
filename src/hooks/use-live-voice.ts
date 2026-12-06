@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { narrateLesson } from "@/lib/narration.functions";
 
 type SpeechRecognitionLike = {
   lang: string;
@@ -23,6 +25,18 @@ function getRecognitionCtor(): (new () => SpeechRecognitionLike) | null {
  * raise a hand and ask verbally (SpeechRecognition). Browser-only.
  */
 export function useLiveVoice() {
+  const narrate = useServerFn(narrateLesson);
+  const narrateRef = useRef(narrate);
+  narrateRef.current = narrate;
+  const [voiceMode, setVoiceMode] = useState<"natural" | "device">("natural");
+  const modeRef = useRef(voiceMode);
+  modeRef.current = voiceMode;
+  const [preparingVoice, setPreparingVoice] = useState(false);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const speechRequestRef = useRef(0);
+  // Replays and pause/resume reuse the same audio, including an in-flight request.
+  const audioCacheRef = useRef(new Map<string, Promise<string>>());
   const [supported, setSupported] = useState({ speak: false, listen: false });
   const [speaking, setSpeaking] = useState(false);
   const [listening, setListening] = useState(false);
@@ -32,7 +46,7 @@ export function useLiveVoice() {
 
   useEffect(() => {
     const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
-    setSupported({ speak: canSpeak, listen: !!getRecognitionCtor() });
+    setSupported({ speak: true, listen: !!getRecognitionCtor() });
     if (!canSpeak) return;
     const pick = () => {
       const voices = window.speechSynthesis.getVoices();
@@ -51,18 +65,48 @@ export function useLiveVoice() {
   }, []);
 
   const stopSpeaking = useCallback(() => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
+    speechRequestRef.current += 1;
+    audioRef.current?.pause();
+    audioRef.current = null;
+    if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
     setSpeaking(false);
+    setPreparingVoice(false);
   }, []);
 
   const speak = useCallback(
     (text: string, onDone?: () => void) => {
+      if (typeof window === "undefined" || !text.trim()) return;
+      stopSpeaking();
+      setVoiceError(null);
+      if (modeRef.current === "natural") {
+        const requestId = speechRequestRef.current;
+        setPreparingVoice(true);
+        let pending = audioCacheRef.current.get(text);
+        if (!pending) {
+          pending = narrateRef.current({ data: { text: text.slice(0, 2500) } }).then((result) => `data:${result.mimeType};base64,${result.audio}`);
+          audioCacheRef.current.set(text, pending);
+        }
+        void pending.then(async (url) => {
+          if (requestId !== speechRequestRef.current) return;
+          const audio = new Audio(url);
+          audioRef.current = audio;
+          audio.onended = () => { if (requestId === speechRequestRef.current) { setSpeaking(false); onDone?.(); } };
+          audio.onerror = () => { setSpeaking(false); setVoiceError("Audio could not play. Try the device voice."); };
+          setPreparingVoice(false);
+          await audio.play();
+          if (requestId === speechRequestRef.current) setSpeaking(true);
+        }).catch(() => {
+          if (requestId !== speechRequestRef.current) return;
+          setPreparingVoice(false); setSpeaking(false);
+          setVoiceError("Natural narration is unavailable. Switch to Device voice or pause and resume to play saved audio.");
+        });
+        return;
+      }
       if (typeof window === "undefined" || !("speechSynthesis" in window) || !text.trim()) return;
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
       if (voiceRef.current) utterance.voice = voiceRef.current;
-      utterance.rate = 0.98;
+      utterance.rate = 0.92;
       utterance.pitch = 1;
       utterance.onstart = () => setSpeaking(true);
       utterance.onend = () => {
@@ -72,7 +116,7 @@ export function useLiveVoice() {
       utterance.onerror = () => setSpeaking(false);
       window.speechSynthesis.speak(utterance);
     },
-    [],
+    [stopSpeaking],
   );
 
   const stopListening = useCallback(() => {
@@ -130,11 +174,13 @@ export function useLiveVoice() {
 
   useEffect(
     () => () => {
+      speechRequestRef.current += 1;
+      audioRef.current?.pause();
       recognitionRef.current?.abort();
       if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
     },
     [],
   );
 
-  return { supported, speaking, listening, transcript, speak, stopSpeaking, listen, stopListening };
+  return { supported, speaking, listening, transcript, speak, stopSpeaking, listen, stopListening, voiceMode, setVoiceMode, preparingVoice, voiceError };
 }

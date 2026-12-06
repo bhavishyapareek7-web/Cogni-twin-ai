@@ -2,42 +2,15 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-const slideSchema = z.object({
-  title: z.string(),
-  bullets: z.array(z.string()).min(2).max(4),
-  visual: z.string(),
-  narration: z.string(),
-});
+import { diagramSchema, generatedLessonSchema, FREE_LESSON_SLIDES, PREMIUM_LESSON_SLIDES, type GeneratedLesson } from "@/lib/lesson-schema";
+export type { GeneratedLesson } from "@/lib/lesson-schema";
 
-const lessonSchema = z.object({
-  topic: z.string(),
-  subject: z.string(),
-  slides: z.array(slideSchema).min(3).max(6),
-  quiz: z.object({
-    question: z.string(),
-    options: z.array(z.string()).length(4),
-    answerIndex: z.number().int().min(0).max(3),
-    explanation: z.string(),
-  }),
-});
-
-export type GeneratedLesson = z.infer<typeof lessonSchema>;
-
-async function callGateway(messages: Array<{ role: string; content: string }>) {
-  const key = process.env["LOVABLE_API_KEY"];
-  if (!key) throw new Error("AI is not configured yet.");
-  const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: "google/gemini-3.5-flash", messages }),
-  });
-  if (!res.ok) {
-    if (res.status === 429) throw new Error("Rate limit reached — try again in a moment.");
-    if (res.status === 402) throw new Error("AI credits exhausted for this workspace.");
-    throw new Error(`AI request failed (${res.status})`);
-  }
-  const body = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
-  return body.choices?.[0]?.message?.content ?? "";
+async function callGateway(messages: Array<{ role: "system" | "user"; content: string }>) {
+  const { streamChatCompletion } = await import("@lovable.dev/ai-gateway");
+  const stream = await streamChatCompletion({ model: "google/gemini-3.5-flash", messages });
+  let text = "";
+  for await (const event of stream) text += event.choices?.[0]?.delta?.content ?? "";
+  return text;
 }
 
 function parseJson(raw: string): unknown {
@@ -67,21 +40,32 @@ export const generateLesson = createServerFn({ method: "POST" })
     ]);
     const access = await getAccessSnapshot(context.supabase, context.userId);
     const p = profileRes.data;
+    const slideCount = access.premium ? PREMIUM_LESSON_SLIDES : FREE_LESSON_SLIDES;
     const personalization =
       access.premium && p
-        ? `Personalize for this learner — grade ${p.grade ?? "unspecified"} (${p.board ?? "board unspecified"}), target exams: ${(p.target_exams ?? []).join(", ") || "none"}, weak areas: ${(p.weak_subjects ?? []).join(", ") || "none"}, preferred explanation style: ${p.explanation_style ?? "balanced"}, language: ${p.language ?? "English"}. Produce 6 slides with exam-relevant depth and pre-empt the mistakes this learner tends to make. Strictly follow the ${p.board ?? ""} syllabus for ${p.grade ?? "this class"}; never go beyond this class level.`
-        : "Produce 4 slides at a general level.";
+        ? `Personalize for this learner — target exams: ${(p.target_exams ?? []).join(", ") || "none"}, weak areas: ${(p.weak_subjects ?? []).join(", ") || "none"}, preferred explanation style: ${p.explanation_style ?? "balanced"}. Include exam-relevant depth and pre-empt common mistakes.`
+        : "Use clear, accessible explanations with worked examples.";
 
     const raw = await callGateway([
       {
         role: "system",
         content:
-          "You are a world-class teacher building an immersive slide lecture. Reply with JSON only, no prose, matching exactly: {\"topic\":string,\"subject\":string,\"slides\":[{\"title\":string,\"bullets\":[string,string,string],\"visual\":string,\"narration\":string}],\"quiz\":{\"question\":string,\"options\":[string,string,string,string],\"answerIndex\":number,\"explanation\":string}}. 'visual' is a very short caption for a diagram (max 6 words). 'narration' is one or two spoken sentences with a vivid analogy. Build slides in prerequisite order. " +
-          personalization,
+          `You are a world-class teacher building an immersive slide lecture. Reply with JSON only: {"topic":string,"subject":string,"slides":[{"title":string,"bullets":[string,string,string],"visual":string,"diagram":string,"narration":string}],"quiz":{"question":string,"options":[string,string,string,string],"answerIndex":number,"explanation":string}}. Produce exactly ${slideCount} distinct slides: prerequisites, core ideas, labelled diagrams, worked examples, application, misconceptions, practice and recap. Every slide's 'diagram' must be valid, self-contained Mermaid source, starting with flowchart TD, sequenceDiagram or xychart-beta. Show REAL topic-specific relationships, structures, forces or measured plots, not decorative shapes or a list of bullet points. Use 3–8 short labelled nodes and meaningful labelled edges; quote all node labels. Use line breaks, no markdown fences, HTML, links, click actions or %% configuration. 'visual' captions the actual diagram. 'narration' is 2–3 natural spoken teaching sentences, explain the diagram and use a concrete analogy. Grade/class: ${p?.grade ?? "unspecified"}; board: ${p?.board ?? "unspecified"}; language: ${p?.language ?? "English"}. Strictly follow this class and board's syllabus for ALL learners; adapt out-of-syllabus requests to this level. ` + personalization,
       },
       { role: "user", content: `Teach me: ${data.topic}` },
     ]);
-    return lessonSchema.parse(parseJson(raw));
+    return generatedLessonSchema.extend({ slides: generatedLessonSchema.shape.slides.length(slideCount) }).parse(parseJson(raw));
+  });
+
+export const generateLessonDiagram = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ topic: z.string().max(120), title: z.string().max(160), bullets: z.array(z.string().max(1000)).min(2).max(4) }).parse(input))
+  .handler(async ({ data }) => {
+    const raw = await callGateway([
+      { role: "system", content: 'Return JSON only: {"diagram":string}. Draw a scientifically accurate, topic-specific educational diagram in valid Mermaid flowchart TD, sequenceDiagram or xychart-beta syntax. Use short quoted labels, meaningful labelled connections and 3–8 nodes. No HTML, links, directives or markdown fences.' },
+      { role: "user", content: `${data.topic}: ${data.title}\n${data.bullets.join("\n")}` },
+    ]);
+    return z.object({ diagram: diagramSchema }).parse(parseJson(raw));
   });
 
 

@@ -40,16 +40,20 @@ import { lesson as fallbackLesson, lessonQuiz } from "@/lib/twin-data";
 import { awardStudyPoints } from "@/lib/points.functions";
 import { useLiveVoice } from "@/hooks/use-live-voice";
 import { cn } from "@/lib/utils";
+import { LessonDiagram } from "@/components/LessonDiagram";
+import { getRewardState } from "@/lib/points.functions";
 
-function AIAvatar({ speaking, listening }: { speaking: boolean; listening: boolean }) {
+function AIAvatar({ speaking, listening, golden }: { speaking: boolean; listening: boolean; golden: boolean }) {
   return (
     <div className="flex items-center gap-3">
       <div
         className={cn(
           "relative grid size-14 place-items-center rounded-full border border-border bg-neural glow",
           listening && "animate-pulse ring-2 ring-accent",
+          golden && "avatar-golden",
         )}
       >
+        {golden && <Sparkles aria-label="Golden Avatar Glow active" className="absolute -right-1 -top-1 size-4 text-improving" />}
         <div className="flex gap-1.5">
           <span className="size-2 rounded-full bg-primary-foreground" />
           <span className="size-2 rounded-full bg-primary-foreground" />
@@ -136,11 +140,11 @@ function Classroom() {
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [live, setLive] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
-  const { supported, speaking, listening, transcript, speak, stopSpeaking, listen, stopListening } =
+  const { supported, speaking, listening, transcript, speak, stopSpeaking, listen, stopListening, voiceMode, setVoiceMode, preparingVoice, voiceError } =
     useLiveVoice();
-
-
-  const slide = lesson.slides[index]!;
+  const loadRewards = useServerFn(getRewardState);
+  const { data: rewards } = useQuery({ queryKey: ["reward-state"], queryFn: () => loadRewards({}) });
+  const slide = lesson.slides[index] ?? lesson.slides[0];
   const atEnd = index === lesson.slides.length - 1;
 
   const awardPoints = useServerFn(awardStudyPoints);
@@ -250,7 +254,7 @@ function Classroom() {
 
   const tutorMutation = useMutation({
     mutationFn: (question: string) =>
-      askServer({ data: { topic: lesson.topic, slideTitle: slide.title, question } }),
+      askServer({ data: { topic: lesson.topic, slideTitle: slide?.title ?? lesson.topic, question } }),
     onSuccess: (res) => {
       setMessages((m) => {
         const next: ChatMessage[] = [...m, { role: "tutor", text: res.answer }];
@@ -279,14 +283,14 @@ function Classroom() {
 
   // Live mode: the tutor lectures the current slide aloud, then moves on.
   useEffect(() => {
-    if (!live || !playing || listening || tutorMutation.isPending) return;
+    if (!slide || !live || !playing || listening || tutorMutation.isPending) return;
     const script = `${slide.title}. ${slide.bullets.join(". ")}. ${slide.narration}`;
     speak(script, () => {
       if (!atEnd) setIndex((i) => Math.min(i + 1, lesson.slides.length - 1));
     });
     return () => stopSpeaking();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [live, playing, index, lesson.topic, listening, tutorMutation.isPending]);
+  }, [live, playing, index, lesson.topic, listening, tutorMutation.isPending, voiceMode]);
 
   // Autosave slide position + notes (debounced) once the lesson is tracked.
   useEffect(() => {
@@ -368,9 +372,7 @@ function Classroom() {
   };
 
   const sessions = sessionsQuery.data ?? [];
-
-
-
+  if (!slide) return <AppShell><p className="p-6 text-muted-foreground">Choose a topic to begin your lesson.</p></AppShell>;
 
   return (
     <AppShell>
@@ -474,14 +476,17 @@ function Classroom() {
 
 
         <div className="panel overflow-hidden">
-          <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border px-4 py-3 sm:flex sm:justify-between sm:px-5">
+          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">
             <div className="min-w-0">
               <h1 className="truncate text-base font-semibold">{lesson.topic}</h1>
               <p className="text-xs text-muted-foreground">
                 {lesson.subject} · Slide {index + 1} of {lesson.slides.length}
               </p>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button size="sm" variant="outline" aria-label="Change teacher voice" onClick={() => { stopSpeaking(); setVoiceMode(voiceMode === "natural" ? "device" : "natural"); }}>
+                <Volume2 className="size-4" /> {voiceMode === "natural" ? "Natural voice" : "Device voice"}
+              </Button>
               <span className="hidden items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-xs text-muted-foreground sm:flex">
                 {saveMutation.isPending ? (
                   <>
@@ -555,14 +560,15 @@ function Classroom() {
                 {live && (
                   <div className="pointer-events-none absolute inset-0 bg-neural opacity-10 animate-pulse" />
                 )}
-                {live && (
-                  <div className="relative mb-4 flex items-center justify-between">
-                    <AIAvatar speaking={speaking} listening={listening} />
+                  <div className="relative mb-4 flex flex-wrap items-center justify-between gap-3">
+                    <AIAvatar speaking={speaking} listening={listening} golden={!!rewards?.avatarGlowUntil} />
+                    {live &&
                     <span className="flex items-center gap-1.5 text-xs font-semibold text-accent">
-                      <span className="size-1.5 animate-pulse rounded-full bg-accent" /> LIVE
-                    </span>
+                      {preparingVoice ? <Loader2 className="size-3 animate-spin" /> : <span className="size-1.5 animate-pulse rounded-full bg-accent" />} {preparingVoice ? "Preparing voice…" : "LIVE"}
+                    </span>}
                   </div>
-                )}
+                {voiceError && <p role="alert" className="mb-4 text-sm text-weak">{voiceError}</p>}
+                {voiceMode === "natural" && <p className="mb-4 text-xs text-muted-foreground">Powered by ElevenLabs</p>}
                 {lessonMutation.isPending && (
                   <div className="absolute inset-0 z-10 grid place-items-center rounded-2xl bg-background/70 backdrop-blur-sm">
                     <div className="text-center">
@@ -583,18 +589,7 @@ function Classroom() {
                   ))}
                 </ul>
 
-                <div className="mt-5 grid h-48 place-items-center rounded-xl border border-border bg-background">
-                  <div className="text-center">
-                    <div className="mx-auto grid size-28 place-items-center rounded-full border border-primary/40">
-                      <div className="grid size-20 place-items-center rounded-full border border-accent/40">
-                        <div className="size-9 rounded-full bg-neural glow" />
-                      </div>
-                    </div>
-                    <p className="mt-3 text-xs uppercase tracking-widest text-muted-foreground">
-                      {slide.visual}
-                    </p>
-                  </div>
-                </div>
+                <LessonDiagram key={`${lesson.topic}-${index}`} topic={lesson.topic} title={slide.title} bullets={slide.bullets} caption={slide.visual} source={slide.diagram} />
 
                 <p className="mt-4 rounded-xl border border-border bg-surface-2/60 p-3 text-sm italic leading-relaxed text-muted-foreground">
                   "{slide.narration}"
@@ -609,18 +604,19 @@ function Classroom() {
                   >
                     <ChevronLeft className="size-4" /> Back
                   </Button>
-                  <div className="flex gap-1.5">
+                  <div className="flex max-w-40 flex-wrap justify-center gap-1 sm:max-w-none">
                     {lesson.slides.map((s, i) => (
-                      <button
+                      <Button
                         key={s.title}
+                        variant="ghost"
                         type="button"
                         aria-label={`Go to slide ${i + 1}`}
                         onClick={() => setIndex(i)}
                         className={cn(
-                          "h-1.5 rounded-full transition-all",
-                          i === index ? "w-6 bg-neural" : "w-1.5 bg-border",
+                          "h-5 min-w-0 rounded-sm px-1.5 text-xs transition-all",
+                          i === index ? "bg-neural" : "bg-surface-2",
                         )}
-                      />
+                      >{i + 1}</Button>
                     ))}
                   </div>
                   <Button

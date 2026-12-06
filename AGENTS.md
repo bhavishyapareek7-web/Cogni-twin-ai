@@ -13,3 +13,7 @@
 - Keep subscription checkout and billing management in PaymentPanel on the authenticated payments page; pricing pages link there and never simulate paid access.
 - Keep detailed report reads in adminGetReportCard with shared report-access authorization; do not add an organisation report endpoint, so dashboard controls cannot bypass platform authorization.
 - Read internal feature flags only on the server for authenticated entitlement evaluation, returning derived feature access; direct flag reads are restricted to platform admin roles to avoid exposing internal switches.
+- Keep generated lesson validation in lesson-schema; require labelled Mermaid diagrams on new slides while preserving older saved lessons.
+- Render Mermaid only through a browser-side dynamic import and sanitize its SVG; never allow diagram links, configuration directives or HTML.
+- Keep natural narration authenticated and cache each spoken script's in-flight audio in the voice hook; pause and replay must not create duplicate speech calls.
+- Consume extended-test rewards only after exact-count question validation succeeds; failed AI generation must not spend a pass.

@@ -18,3 +18,6 @@
 - [ ] Arrange navigation and sign-in journey: Classroom, then Twin, then study tools.
 - [ ] Replace Twin dashboard and Knowledge DNA sample data with each student's real lessons, tests and revision.
 - [x] Restrict detailed user report cards to platform administration; remove organisation-admin report access.
+- [ ] Finish yesterday: real classroom diagrams and longer lessons.
+- [ ] Finish yesterday: natural AI teacher narration.
+- [ ] Finish yesterday: activate golden avatar reward and verify all reward effects.

@@ -275,7 +275,7 @@ export const generateMockTest = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     // Tests longer than the free limit use one "Extra Mock Test" reward.
-    if (data.count > FREE_TEST_MAX && !(await consumeReward(userId, "mock-test-pass"))) {
+    if (data.count > FREE_TEST_MAX && (await countUnusedRewards(userId, "mock-test-pass")) < 1) {
       throw new Error(`Tests over ${FREE_TEST_MAX} questions need an Extra Mock Test pass from Rewards.`);
     }
     const { data: profile } = await supabase
@@ -290,7 +290,7 @@ export const generateMockTest = createServerFn({ method: "POST" })
       },
       { role: "user", content: `Topic: ${data.topic}` },
     ]);
-    return z
+    const result = z
       .object({
         questions: z
           .array(
@@ -302,9 +302,14 @@ export const generateMockTest = createServerFn({ method: "POST" })
               subtopic: z.string(),
             }),
           )
-          .min(1),
+          .length(data.count),
       })
       .parse(parseJson(raw));
+    // Charge only after a complete, valid test has been generated.
+    if (data.count > FREE_TEST_MAX && !(await consumeReward(userId, "mock-test-pass"))) {
+      throw new Error("Your Extra Mock Test pass was already used in another request.");
+    }
+    return result;
   });
 
 export const submitMockTest = createServerFn({ method: "POST" })

@@ -195,3 +195,15 @@
     radial-gradient(ellipse at 50% 100%, oklch(0.4 0.18 280 / 0.25), transparent 60%);
   background-attachment: fixed;
 }
+
+.avatar-golden {
+  border-color: var(--improving);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--improving) 40%, transparent), 0 0 28px color-mix(in oklab, var(--improving) 65%, transparent);
+}
+.lesson-diagram svg { display: block; width: 100%; min-width: 240px; max-height: 480px; margin: auto; }
+.lesson-diagram svg .node rect, .lesson-diagram svg .node polygon, .lesson-diagram svg .node circle { fill: var(--surface-2) !important; stroke: var(--accent) !important; }
+.lesson-diagram svg text, .lesson-diagram svg .label { fill: var(--foreground) !important; color: var(--foreground) !important; }
+.lesson-diagram svg .edgePath path, .lesson-diagram svg .flowchart-link, .lesson-diagram svg .messageLine0, .lesson-diagram svg .messageLine1 { stroke: var(--accent); }
+.lesson-diagram svg marker path { fill: var(--accent); }
+.lesson-diagram svg .edgeLabel rect { fill: var(--background); }
+@media (prefers-reduced-motion: reduce) { .avatar-golden { transition: none; } }

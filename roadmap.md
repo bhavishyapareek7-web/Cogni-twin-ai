@@ -23,7 +23,8 @@
 - [ ] Finish yesterday: activate golden avatar reward and verify all reward effects.
 
 ## Current request
-- [ ] Add a persistent focus timer with optional fullscreen and honest device-blocking limits.
-- [ ] Add playable meditation music to Wellbeing.
-- [ ] Add persistent light and dark appearance controls.
-- [ ] Diagnose Razorpay and verify checkout; identify any live-payment blocker.
+- [x] Add a persistent focus timer with optional fullscreen and honest device-blocking limits.
+- [x] Add playable meditation music to Wellbeing.
+- [x] Add persistent light and dark appearance controls.
+- [x] Diagnose Razorpay: signed-in checkout and read-only credential probe return 401 Authentication failed; reconnect was declined, and current keys are test-mode.
+- [ ] Restore real payments: blocked by valid live Razorpay credentials/reconnection, or the user's UPI QR upload and manual verification setup.

@@ -104,7 +104,7 @@ export function PaymentPanel() {
         {configuration.data?.connected ? `Pay ${price} with Razorpay` : "Payments are not set up yet"}
       </Button>
       <p className="mt-3 text-xs text-muted-foreground">One-time payment via UPI, card or netbanking. No auto-renewal.</p>
-      {pending?.razorpay_order_id && <Button variant="ghost" className="mt-2" disabled={sync.isPending} onClick={() => sync.mutate(pending.razorpay_order_id!)}><RefreshCw className="size-4" />Check last payment</Button>}
+      {pending?.razorpay_order_id && <Button variant="ghost" className="mt-2" disabled={sync.isPending} onClick={() => { if (pending.razorpay_order_id) sync.mutate(pending.razorpay_order_id); }}><RefreshCw className="size-4" />Check last payment</Button>}
       {!!b?.orders.length && <div className="mt-6 border-t border-border pt-4"><p className="mb-2 text-sm font-medium">Payment history</p>
         <ul className="space-y-1 text-sm">{b.orders.map((o, i) => <li key={o.razorpay_order_id ?? i} className="flex justify-between gap-3 text-muted-foreground">
           <span>{new Date(o.created_at).toLocaleDateString("en-IN")} · ₹{(o.amount_paise / 100).toLocaleString("en-IN")}</span>

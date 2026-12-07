@@ -33,7 +33,10 @@ export async function razorpay(path: string, init: { method?: string; body?: unk
     try {
       msg = JSON.parse(text)?.error?.description ?? text;
     } catch {}
-    throw new Error(`Razorpay: ${msg}`);
+    if (res.status === 401 && /authentication failed/i.test(msg)) {
+      throw new Error("Razorpay payment is unavailable: the account credentials were rejected (401). The site owner must reconnect Razorpay with a valid key pair. No payment was collected.");
+    }
+    throw new Error(`Razorpay [${res.status}]: ${msg}`);
   }
   return res.json();
 }

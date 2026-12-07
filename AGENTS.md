@@ -17,3 +17,5 @@
 - Render Mermaid only through a browser-side dynamic import and sanitize its SVG; never allow diagram links, configuration directives or HTML.
 - Keep natural narration authenticated and cache each spoken script's in-flight audio in the voice hook; pause and replay must not create duplicate speech calls.
 - Consume extended-test rewards only after exact-count question validation succeeds; failed AI generation must not spend a pass.
+- Keep appearance and focus state in root providers so route navigation preserves timers and the document-wide theme; timers use wall-clock deadlines and never claim OS-level app blocking.
+- Synthesize original meditation soundscapes with browser Web Audio only after a user gesture and close audio contexts on stop or unmount to prevent background leaks.

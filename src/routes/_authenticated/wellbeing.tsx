@@ -6,6 +6,9 @@ import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
+import { MeditationMusic } from "@/components/MeditationMusic";
+import { useFocus } from "@/components/FocusTimer";
+import { Timer } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/wellbeing")({
   staticData: { sitemap: false },
@@ -44,6 +47,7 @@ const MOODS = [
 ] as const;
 
 function WellbeingPage() {
+  const focus = useFocus();
   const [breathing, setBreathing] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
   const [countdown, setCountdown] = useState<number>(BREATH_STEPS[0].seconds);
@@ -103,6 +107,7 @@ function WellbeingPage() {
           </div>
         </div>
 
+        <div className="mb-6 flex items-center justify-between gap-4 border-y border-border py-4"><h2 className="font-semibold">Study focus</h2><Button variant="outline" onClick={focus.open}><Timer className="size-4" />{focus.active ? "View focus timer" : "Set study timer"}</Button></div>
         <div className="grid gap-6 md:grid-cols-2">
           <section className="panel flex flex-col items-center p-6 text-center">
             <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold">
@@ -159,6 +164,7 @@ function WellbeingPage() {
           </section>
         </div>
 
+        <MeditationMusic />
         <section className="panel mt-6 p-6">
           <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold">
             <Phone className="size-4 text-accent" /> If things feel too heavy

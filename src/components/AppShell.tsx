@@ -20,6 +20,9 @@ import {
   Heart,
   HeartHandshake,
   CreditCard,
+  Sun,
+  Moon,
+  Timer,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
@@ -33,6 +36,9 @@ import { ClassBoardPicker } from "@/components/ClassBoardPicker";
 import { LearningJourney } from "@/components/LearningJourney";
 import { learningJourney } from "@/lib/learning-journey";
 import { cn } from "@/lib/utils";
+import { useAppearance } from "@/components/AppearanceProvider";
+import { useFocus } from "@/components/FocusTimer";
+import { formatFocus } from "@/lib/focus-timer";
 import logoAsset from "@/assets/edutwin-logo.png.asset.json";
 import signedInLogoAsset from "@/assets/edutwin-logo-signed-in.png.asset.json";
 
@@ -58,6 +64,8 @@ const nav = [
 
 
 export function AppShell({ children }: { children: ReactNode }) {
+  const { light, toggle } = useAppearance();
+  const focus = useFocus();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -95,7 +103,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className={cn("min-h-screen bg-background text-foreground", rewardState?.nebulaTheme && "theme-nebula")}>
+    <div className={cn("min-h-screen bg-background text-foreground", rewardState?.nebulaTheme && !light && "theme-nebula")}>
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 backdrop-blur-xl">
         <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 py-3 sm:px-6">
           <Link to="/" className="flex min-w-0 items-center gap-2.5">
@@ -124,6 +132,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             )}
           </Link>
           <div className="flex shrink-0 items-center gap-2">
+            <Button size="icon" variant="ghost" title={light ? "Switch to dark mode" : "Switch to light mode"} aria-label={light ? "Switch to dark mode" : "Switch to light mode"} onClick={toggle}>{light ? <Moon className="size-4" /> : <Sun className="size-4" />}</Button>
+            {user && <Button size="sm" variant="outline" title="Study focus timer" aria-label="Study focus timer" onClick={focus.open}><Timer className="size-4" /><span className="hidden sm:inline tabular-nums">{focus.active ? formatFocus(focus.seconds) : "Focus"}</span></Button>}
             {!user && <Button asChild variant="ghost" size="sm"><Link to="/pricing">Plans</Link></Button>}
             {user && <nav aria-label="Main navigation" className="absolute inset-x-0 top-full flex items-center gap-1 overflow-x-auto border-b border-border bg-background px-4 py-2">
               {nav.map((item) => {

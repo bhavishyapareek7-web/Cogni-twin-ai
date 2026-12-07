@@ -21,3 +21,9 @@
 - [ ] Finish yesterday: real classroom diagrams and longer lessons.
 - [ ] Finish yesterday: natural AI teacher narration.
 - [ ] Finish yesterday: activate golden avatar reward and verify all reward effects.
+
+## Current request
+- [ ] Add a persistent focus timer with optional fullscreen and honest device-blocking limits.
+- [ ] Add playable meditation music to Wellbeing.
+- [ ] Add persistent light and dark appearance controls.
+- [ ] Diagnose Razorpay and verify checkout; identify any live-payment blocker.

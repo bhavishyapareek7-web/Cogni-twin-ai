@@ -28,3 +28,7 @@
 - [x] Add persistent light and dark appearance controls.
 - [x] Diagnose Razorpay: signed-in checkout and read-only credential probe return 401 Authentication failed; reconnect was declined, and current keys are test-mode.
 - [ ] Restore real payments: blocked by valid live Razorpay credentials/reconnection, or the user's UPI QR upload and manual verification setup.
+
+## Current request
+- [ ] Connect the user's Paddle sandbox account and add Paddle checkout for the existing ₹50 Student and ₹1,000 Organisation plans.
+- [ ] Build an installable Android APK and add a working download option to the app.

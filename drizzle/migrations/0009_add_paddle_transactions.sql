@@ -1,0 +1,2 @@
+ALTER TABLE public.billing_orders ADD COLUMN paddle_transaction_id text UNIQUE;
+COMMENT ON COLUMN public.billing_orders.paddle_transaction_id IS 'Paddle Billing transaction used for verified one-time checkout payments.';

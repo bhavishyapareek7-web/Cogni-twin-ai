@@ -1,90 +1,64 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { CreditCard, ShieldCheck, Loader2, Check, TriangleAlert, RefreshCw } from "lucide-react";
+import { CreditCard, ShieldCheck, Loader2, Check, TriangleAlert, RefreshCw, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getBilling, getPaymentConfiguration, startOrder, confirmPayment, getTrialStatus, startTrial } from "@/lib/billing.functions";
+import { getBilling, getPaymentConfiguration, startPaddleCheckout, confirmPaddlePayment, getTrialStatus, startTrial } from "@/lib/billing.functions";
 import { cn } from "@/lib/utils";
 
-type CheckoutOptions = {
-  key: string; order_id: string; amount: number; currency: string; name: string; description: string;
-  handler: () => void; modal: { ondismiss: () => void };
-};
-type Checkout = { open: () => void; on: (event: string, cb: (r: { error?: { description?: string } }) => void) => void };
-type RazorpayWindow = Window & { Razorpay?: new (options: CheckoutOptions) => Checkout };
-let checkoutScript: Promise<void> | undefined;
-function loadCheckout() {
-  if ((window as RazorpayWindow).Razorpay) return Promise.resolve();
-  checkoutScript ??= new Promise<void>((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.onload = () => resolve();
-    script.onerror = () => { checkoutScript = undefined; script.remove(); reject(new Error("Could not load Razorpay. Please try again.")); };
-    document.body.appendChild(script);
-  });
-  return checkoutScript;
-}
 const label = (t: string) => (t === "student" ? "Student · ₹50 / 30 days" : "Organisation · ₹1,000 / 30 days");
 
 export function PaymentPanel() {
   const [tier, setTier] = useState<"student" | "organization">("student");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
   const queryClient = useQueryClient();
   const loadBilling = useServerFn(getBilling);
   const loadConfiguration = useServerFn(getPaymentConfiguration);
-  const start = useServerFn(startOrder);
-  const confirm = useServerFn(confirmPayment);
+  const start = useServerFn(startPaddleCheckout);
+  const confirm = useServerFn(confirmPaddlePayment);
   const billing = useQuery({ queryKey: ["billing"], queryFn: () => loadBilling({}) });
   const configuration = useQuery({ queryKey: ["payment-configuration"], queryFn: () => loadConfiguration({}) });
   const loadTrial = useServerFn(getTrialStatus);
   const beginTrial = useServerFn(startTrial);
   const trial = useQuery({ queryKey: ["trial"], queryFn: () => loadTrial({}) });
+  const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: ["billing"] }), queryClient.invalidateQueries({ queryKey: ["access"] })]);
   const trialStart = useMutation({
     mutationFn: () => beginTrial({}),
     onSuccess: async () => { setMessage("Your 7-day free trial is active."); await Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: ["trial"] })]); },
     onError: (e: Error) => setError(e.message),
   });
-  const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: ["billing"] }), queryClient.invalidateQueries({ queryKey: ["access"] })]);
   const sync = useMutation({
-    mutationFn: (orderId: string) => confirm({ data: { orderId } }),
+    mutationFn: (transactionId: string) => confirm({ data: { transactionId } }),
     onSuccess: async (r) => { setMessage(r?.status === "paid" ? "Payment verified. Premium is active." : "Payment not completed yet. No access was granted."); await refresh(); },
     onError: (e: Error) => setError(e.message),
   });
   const checked = useRef(new Set<string>());
-  const pending = billing.data?.orders.find((o) => o.status === "pending" && o.razorpay_order_id);
+  const pending = billing.data?.orders.find((o) => o.status === "pending" && o.paddle_transaction_id);
   useEffect(() => {
-    const id = pending?.razorpay_order_id;
+    const id = pending?.paddle_transaction_id;
     if (!id || checked.current.has(id)) return;
     checked.current.add(id);
-    confirm({ data: { orderId: id } }).then((r) => { if (r?.status === "paid") void refresh(); }).catch(() => {});
-  }, [pending?.razorpay_order_id]);
+    confirm({ data: { transactionId: id } }).then((r) => { if (r?.status === "paid") void refresh(); }).catch(() => {});
+  }, [pending?.paddle_transaction_id]);
   const pay = useMutation({
     mutationFn: async () => {
       setError(""); setMessage("");
-      const { orderId, amount, keyId } = await start({ data: { tier } });
-      await loadCheckout();
-      const Razorpay = (window as RazorpayWindow).Razorpay;
-      if (!Razorpay) throw new Error("Razorpay is unavailable. Please try again.");
-      const finish = () => { setCheckoutOpen(false); sync.mutate(orderId); };
-      const checkout = new Razorpay({ key: keyId, order_id: orderId, amount, currency: "INR", name: "EduTwin AI",
-        description: label(tier), handler: finish, modal: { ondismiss: finish } });
-      checkout.on("payment.failed", (r) => setError(r.error?.description ?? "Payment failed. Please try again."));
-      setCheckoutOpen(true); checkout.open();
+      const checkout = await start({ data: { tier } });
+      window.location.assign(checkout.checkoutUrl);
     },
-    onError: (e: Error) => { setCheckoutOpen(false); setError(e.message); },
+    onError: (e: Error) => setError(e.message),
   });
   const b = billing.data;
-  const busy = pay.isPending || checkoutOpen || sync.isPending;
+  const busy = pay.isPending || sync.isPending;
   const price = tier === "student" ? "₹50" : "₹1,000";
   return <div className="rounded-lg border border-border bg-card p-5 sm:p-7">
     <div className="flex items-center justify-between gap-3">
-      <h2 className="flex items-center gap-2 text-lg font-semibold"><CreditCard className="size-5 text-accent" /> Razorpay payment</h2>
+      <h2 className="flex items-center gap-2 text-lg font-semibold"><CreditCard className="size-5 text-accent" /> Paddle payment</h2>
       <ShieldCheck className="size-5 text-mastered" />
     </div>
     {billing.isLoading || configuration.isLoading ? <div className="py-10 text-center"><Loader2 className="mx-auto size-6 animate-spin" /></div> : <>
-      {configuration.data?.mode === "test" && <p className="mt-4 flex gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm text-muted-foreground"><TriangleAlert className="size-4 shrink-0 text-warning" />Test mode — no real money is collected.</p>}
+      {configuration.data?.mode === "sandbox" && <p className="mt-4 flex gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm text-muted-foreground"><TriangleAlert className="size-4 shrink-0 text-warning" />Paddle sandbox — test checkout only. No real money is collected.</p>}
       {b?.activeUntil && <div className="mt-4 rounded-md border border-mastered/40 bg-mastered/10 p-3 text-sm">
         <p className="font-semibold">Premium active · {b.activePlan === "organization" ? "Organisation" : "Student"}</p>
         <p className="text-muted-foreground">Valid until {new Date(b.activeUntil).toLocaleDateString("en-IN")}. Paying again adds 30 more days.</p>
@@ -100,13 +74,13 @@ export function PaymentPanel() {
         </label>)}</div>
       </fieldset>
       <Button className="mt-6 w-full" size="lg" disabled={busy || !configuration.data?.connected} onClick={() => pay.mutate()}>
-        {busy ? <Loader2 className="size-4 animate-spin" /> : <CreditCard className="size-4" />}
-        {configuration.data?.connected ? `Pay ${price} with Razorpay` : "Payments are not set up yet"}
+        {busy ? <Loader2 className="size-4 animate-spin" /> : <ExternalLink className="size-4" />}
+        {configuration.data?.connected ? `Pay ${price} with Paddle` : "Payments are not set up yet"}
       </Button>
-      <p className="mt-3 text-xs text-muted-foreground">One-time payment via UPI, card or netbanking. No auto-renewal.</p>
-      {pending?.razorpay_order_id && <Button variant="ghost" className="mt-2" disabled={sync.isPending} onClick={() => { if (pending.razorpay_order_id) sync.mutate(pending.razorpay_order_id); }}><RefreshCw className="size-4" />Check last payment</Button>}
+      <p className="mt-3 text-xs text-muted-foreground">One-time payment for {label(tier)}. No auto-renewal. After checkout, return here to verify your payment.</p>
+      {pending?.paddle_transaction_id && <Button variant="ghost" className="mt-2" disabled={sync.isPending} onClick={() => { if (pending.paddle_transaction_id) sync.mutate(pending.paddle_transaction_id); }}><RefreshCw className="size-4" />Check payment</Button>}
       {!!b?.orders.length && <div className="mt-6 border-t border-border pt-4"><p className="mb-2 text-sm font-medium">Payment history</p>
-        <ul className="space-y-1 text-sm">{b.orders.map((o, i) => <li key={o.razorpay_order_id ?? i} className="flex justify-between gap-3 text-muted-foreground">
+        <ul className="space-y-1 text-sm">{b.orders.map((o, i) => <li key={o.paddle_transaction_id ?? o.razorpay_order_id ?? i} className="flex justify-between gap-3 text-muted-foreground">
           <span>{new Date(o.created_at).toLocaleDateString("en-IN")} · ₹{(o.amount_paise / 100).toLocaleString("en-IN")}</span>
           <span className={o.status === "paid" ? "text-mastered" : ""}>{o.status === "paid" ? "Paid" : "Not completed"}</span></li>)}</ul></div>}
     </>}

@@ -64,6 +64,20 @@
       "when": 1796655021576,
       "tag": "0008_add_upi_payment_submissions",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796739127875,
+      "tag": "0009_add_paddle_transactions",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796739205825,
+      "tag": "0010_paddle_access_idempotency",
+      "breakpoints": true
     }
   ]
 }

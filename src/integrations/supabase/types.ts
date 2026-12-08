@@ -79,6 +79,7 @@ export type Database = {
           created_at: string
           id: string
           mode: string
+          paddle_transaction_id: string | null
           paid_at: string | null
           razorpay_order_id: string | null
           status: string
@@ -92,6 +93,7 @@ export type Database = {
           created_at?: string
           id?: string
           mode: string
+          paddle_transaction_id?: string | null
           paid_at?: string | null
           razorpay_order_id?: string | null
           status?: string
@@ -104,6 +106,7 @@ export type Database = {
           created_at?: string
           id?: string
           mode?: string
+          paddle_transaction_id?: string | null
           paid_at?: string | null
           razorpay_order_id?: string | null
           status?: string

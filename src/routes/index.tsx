@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Presentation, Brain, Target, Mic, NotebookPen } from "lucide-react";
+import { ArrowRight, Presentation, Brain, Target, Mic, NotebookPen, Download } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { LearningJourney } from "@/components/LearningJourney";
@@ -27,7 +27,8 @@ function Landing() {
           <h1 className="mt-5 text-5xl font-bold leading-tight sm:text-6xl">EduTwin AI</h1>
           <p className="mt-3 text-2xl font-semibold">Your classroom.<br />Your twin. Your next step.</p>
           <p className="mt-5 max-w-sm text-base leading-relaxed text-foreground/80">Start with a lesson. Build understanding with your AI Twin. Turn what you learn into exam-ready confidence.</p>
-          <div className="mt-7 flex flex-wrap gap-3"><Button asChild size="lg"><Link to="/classroom">Enter Classroom <ArrowRight className="size-4" /></Link></Button><Button asChild size="lg" variant="outline" className="bg-background/60"><Link to="/pricing">View plans</Link></Button></div>
+          <div className="mt-7 flex flex-wrap gap-3"><Button asChild size="lg"><Link to="/classroom">Enter Classroom <ArrowRight className="size-4" /></Link></Button><Button asChild size="lg" variant="outline" className="bg-background/60"><Link to="/pricing">View plans</Link></Button><Button asChild size="lg" variant="outline" className="bg-background/60"><a href="/downloads/edutwin-ai.apk" download="edutwin-ai.apk"><Download className="size-4" />Download Android app</a></Button></div>
+          <p className="mt-3 text-xs text-foreground/80">Android 8+ · APK download · Internet required</p>
           <p className="mt-4 text-xs text-foreground/80">Student ₹50/month · Organisation ₹1,000/month</p>
         </div>
       </div>

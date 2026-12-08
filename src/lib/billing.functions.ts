@@ -5,23 +5,42 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 export const getPaymentConfiguration = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async () => {
-    const b = await import("@/lib/billing.server");
-    let mode: string | null = null;
-    try { mode = b.razorpayEnv().mode; } catch {}
-    return { connected: mode !== null, mode };
+    const p = await import("@/lib/paddle.server");
+    let connected = false;
+    try { p.paddleEnv(); connected = true; } catch {}
+    return { connected, mode: p.PADDLE_MODE };
   });
 
 export const getBilling = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const [orders, access] = await Promise.all([
-      context.supabase.from("billing_orders").select("tier, status, amount_paise, razorpay_order_id, paid_at, created_at")
+      context.supabase.from("billing_orders").select("tier, status, amount_paise, razorpay_order_id, paddle_transaction_id, paid_at, created_at")
         .eq("user_id", context.userId).order("created_at", { ascending: false }).limit(10),
       context.supabase.from("subscriptions").select("plan, expires_at").eq("user_id", context.userId)
         .eq("status", "active").order("expires_at", { ascending: false }).limit(1).maybeSingle(),
     ]);
     const until = access.data?.expires_at && new Date(access.data.expires_at) > new Date() ? access.data.expires_at : null;
     return { orders: orders.data ?? [], activePlan: until ? access.data!.plan : null, activeUntil: until };
+  });
+
+export const startPaddleCheckout = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: { tier: string }) => z.object({ tier: z.enum(["student", "organization"]) }).parse(i))
+  .handler(async ({ data, context }) => {
+    const { createPaddleCheckout } = await import("@/lib/paddle.server");
+    return createPaddleCheckout(context.userId, data.tier);
+  });
+
+export const confirmPaddlePayment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: { transactionId: string }) => z.object({ transactionId: z.string().regex(/^txn_[a-z0-9]{26}$/) }).parse(i))
+  .handler(async ({ data, context }) => {
+    const { data: own } = await context.supabase.from("billing_orders").select("id")
+      .eq("user_id", context.userId).eq("paddle_transaction_id", data.transactionId).maybeSingle();
+    if (!own) throw new Error("Payment not found");
+    const { confirmPaddleOrder } = await import("@/lib/paddle.server");
+    return confirmPaddleOrder(data.transactionId);
   });
 
 export const startOrder = createServerFn({ method: "POST" })

@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX subscriptions_paddle_transaction_unique ON public.subscriptions (user_id, note) WHERE reason = 'paddle';

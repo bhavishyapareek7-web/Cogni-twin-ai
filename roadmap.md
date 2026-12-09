@@ -35,7 +35,8 @@
 - [ ] Build an installable Android APK and add a working download option to the app.
 
 ## Premium tiers — December 9, 2026
-- [ ] Add Silver ₹50, Gold ₹100, Platinum ₹150 with increasing enforced monthly test/class limits.
+- [ ] Add Silver ₹50, Gold ₹100, Platinum ₹150 with enforced monthly limits: Silver 5/5, Gold 15/15, Platinum 30/30 tests/classes.
 - [ ] Update plan displays and payment tier validation without changing historical orders.
 - [ ] Set up key-free managed payments; waiting for confirmation to replace the existing Paddle test connection.
 - [ ] Verify tier limits, plan selection and payment availability.
+- [ ] Connect the existing products to checkout; confirm purchase, renewal, cancellation and plan-change rules.

@@ -389,6 +389,34 @@ export type Database = {
         }
         Relationships: []
       }
+      learning_usage: {
+        Row: {
+          created_at: string
+          environment: string
+          id: string
+          kind: string
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          environment: string
+          id?: string
+          kind: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          environment?: string
+          id?: string
+          kind?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       lesson_sessions: {
         Row: {
           completed: boolean
@@ -560,26 +588,35 @@ export type Database = {
       }
       plans: {
         Row: {
+          amount_paise: number | null
           created_at: string
           description: string
           id: string
+          monthly_classes: number | null
+          monthly_tests: number | null
           name: string
           status: string
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          amount_paise?: number | null
           created_at?: string
           description?: string
           id: string
+          monthly_classes?: number | null
+          monthly_tests?: number | null
           name: string
           status?: string
           updated_at?: string
         }
         Update: {
+          amount_paise?: number | null
           created_at?: string
           description?: string
           id?: string
+          monthly_classes?: number | null
+          monthly_tests?: number | null
           name?: string
           status?: string
           updated_at?: string
@@ -813,6 +850,7 @@ export type Database = {
           granted_by: string | null
           id: string
           note: string | null
+          payment_environment: string | null
           plan: string
           reason: string | null
           started_at: string
@@ -827,6 +865,7 @@ export type Database = {
           granted_by?: string | null
           id?: string
           note?: string | null
+          payment_environment?: string | null
           plan: string
           reason?: string | null
           started_at?: string
@@ -840,6 +879,7 @@ export type Database = {
           granted_by?: string | null
           id?: string
           note?: string | null
+          payment_environment?: string | null
           plan?: string
           reason?: string | null
           started_at?: string
@@ -1011,6 +1051,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      grant_managed_payment: {
+        Args: {
+          p_environment: string
+          p_order_id: string
+          p_transaction_id: string
+        }
+        Returns: string
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1020,6 +1068,10 @@ export type Database = {
       }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
       is_premium: { Args: { _user_id: string }; Returns: boolean }
+      reserve_learning_usage: {
+        Args: { p_environment: string; p_kind: string; p_user_id: string }
+        Returns: string
+      }
     }
     Enums: {
       app_role:

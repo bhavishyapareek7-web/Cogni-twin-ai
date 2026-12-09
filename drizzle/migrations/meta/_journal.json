@@ -78,6 +78,13 @@
       "when": 1796739205825,
       "tag": "0010_paddle_access_idempotency",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796788789524,
+      "tag": "0011_premium_tier_limits_and_managed_payments",
+      "breakpoints": true
     }
   ]
 }

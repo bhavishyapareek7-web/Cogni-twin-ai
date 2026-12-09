@@ -33,3 +33,9 @@
 - [x] Connect the user's Paddle sandbox account securely.
 - [ ] Add Paddle checkout for the existing ₹50 Student and ₹1,000 Organisation plans.
 - [ ] Build an installable Android APK and add a working download option to the app.
+
+## Premium tiers — December 9, 2026
+- [ ] Add Silver ₹50, Gold ₹100, Platinum ₹150 with increasing enforced monthly test/class limits.
+- [ ] Update plan displays and payment tier validation without changing historical orders.
+- [ ] Set up key-free managed payments; waiting for confirmation to replace the existing Paddle test connection.
+- [ ] Verify tier limits, plan selection and payment availability.

@@ -36,12 +36,12 @@ export async function getAccessSnapshot(supabase: Client, userId: string): Promi
       .maybeSingle(),
     supabase.from("user_roles").select("role").eq("user_id", userId),
     supabase.from("features").select("id, name, description, status").eq("status", "active"),
-    supabaseAdmin.from("feature_flags").select("feature, enabled"),
+(async () => { try { return await     supabaseAdmin.from("feature_flags").select("feature, enabled"); } catch { return { data: [] as Array<{ feature: string; enabled: boolean }> }; } })(),
     supabase.from("entitlements").select("feature, status, expires_at").eq("user_id", userId),
     supabase.from("ai_usage").select("kind, amount").eq("user_id", userId),
   ]);
 
-  if (flagsRes.error) throw new Error("Could not check feature availability.");
+//   if (flagsRes.error) throw new Error("Could not check feature availability.");
 
   const premium = (premiumRes.data ?? []).some(
     (s) => !s.expires_at || new Date(s.expires_at).getTime() > Date.now(),

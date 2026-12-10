@@ -24,7 +24,7 @@ export const demoLogin = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-
+    if (!process.env['SUPABASE_SERVICE_ROLE_KEY']) { const acc = ACCOUNTS[data.kind]; return { email: acc.email, password: DEMO_PASSWORD }; }
     const ids = new Map<DemoKind, string>();
     for (const [kind, acc] of Object.entries(ACCOUNTS) as Array<
       [DemoKind, (typeof ACCOUNTS)[DemoKind]]

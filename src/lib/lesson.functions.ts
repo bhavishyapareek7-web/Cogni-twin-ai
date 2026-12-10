@@ -6,11 +6,7 @@ import { diagramSchema, generatedLessonSchema, FREE_LESSON_SLIDES, PREMIUM_LESSO
 export type { GeneratedLesson } from "@/lib/lesson-schema";
 
 async function callGateway(messages: Array<{ role: "system" | "user"; content: string }>) {
-  const { streamChatCompletion } = await import("@lovable.dev/ai-gateway");
-  const stream = await streamChatCompletion({ model: "google/gemini-3.5-flash", messages });
-  let text = "";
-  for await (const event of stream) text += event.choices?.[0]?.delta?.content ?? "";
-  return text;
+  const { chat } = await import("@/lib/ai.server"); return await chat(messages);
 }
 
 function parseJson(raw: string): unknown {

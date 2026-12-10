@@ -1,22 +1,21 @@
-const GATEWAY = "https://ai.gateway.lovable.dev/v1/chat/completions";
+const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
-export async function chat(messages: ChatMessage[], model = "google/gemini-3.5-flash") {
-  const key = process.env["LOVABLE_API_KEY"];
+export async function chat(messages: ChatMessage[], model = "gemini-2.5-flash") {
+  const key = process.env["GEMINI_API_KEY"];
   if (!key) throw new Error("AI is not configured yet.");
-  const res = await fetch(GATEWAY, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model, messages }),
-  });
+  const geminiModel = model.replace(/^google\//, "");
+  const systemText = messages.filter((m) => m.role === "system").map((m) => m.content).join("\n\n");
+  const contents = messages.filter((m) => m.role !== "system").map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] }));
+  const res = await fetch(`${GEMINI_API_BASE}/${encodeURIComponent(geminiModel)}:generateContent`, { method: "POST", headers: { "x-goog-api-key": key, "Content-Type": "application/json" }, body: JSON.stringify({ ...(systemText ? { systemInstruction: { parts: [{ text: systemText }] } } : {}), contents }) });
   if (!res.ok) {
     if (res.status === 429) throw new Error("Rate limit reached — try again in a moment.");
     if (res.status === 402) throw new Error("AI credits exhausted for this workspace.");
     throw new Error(`AI request failed (${res.status})`);
   }
-  const body = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
-  return body.choices?.[0]?.message?.content ?? "";
+const body = (await res.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
+  return body.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
 }
 
 export function parseJson(raw: string): unknown {

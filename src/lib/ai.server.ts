@@ -1,21 +1,36 @@
 const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
+const VERTEX_API_BASE = "https://aiplatform.googleapis.com/v1/publishers/google/models";
 
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
 export async function chat(messages: ChatMessage[], model = "gemini-2.5-flash") {
-  const key = process.env["GEMINI_API_KEY"];
-  if (!key) throw new Error("AI is not configured yet.");
-  const geminiModel = model.replace(/^google\//, "");
-  const systemText = messages.filter((m) => m.role === "system").map((m) => m.content).join("\n\n");
-  const contents = messages.filter((m) => m.role !== "system").map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] }));
-  const res = await fetch(`${GEMINI_API_BASE}/${encodeURIComponent(geminiModel)}:generateContent`, { method: "POST", headers: { "x-goog-api-key": key, "Content-Type": "application/json" }, body: JSON.stringify({ ...(systemText ? { systemInstruction: { parts: [{ text: systemText }] } } : {}), contents }) });
-  if (!res.ok) {
-    if (res.status === 429) throw new Error("Rate limit reached — try again in a moment.");
-    if (res.status === 402) throw new Error("AI credits exhausted for this workspace.");
-    throw new Error(`AI request failed (${res.status})`);
-  }
+const key = process.env["GEMINI_API_KEY"];
+if (!key) throw new Error("AI is not configured yet.");
+const geminiModel = model.replace(/^google\//, "");
+const systemText = messages.filter((m) => m.role === "system").map((m) => m.content).join("\n\n");
+const contents = messages.filter((m) => m.role !== "system").map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] }));
+const payload = JSON.stringify({ ...(systemText ? { systemInstruction: { parts: [{ text: systemText }] } } : {}), contents });
+const errors: string[] = [];
+let res = await fetch(`${GEMINI_API_BASE}/${encodeURIComponent(geminiModel)}:generateContent`, { method: "POST", headers: { "x-goog-api-key": key, "Content-Type": "application/json" }, body: payload });
+if (!res.ok) {
+const errText = (await res.text().catch(() => "")).trim().slice(0, 400);
+errors.push(`AI Studio ${res.status}: ${errText}`);
+const vertexModels = Array.from(new Set([geminiModel, "gemini-2.5-flash-lite", "gemini-2.0-flash"]));
+for (const candidateModel of vertexModels) {
+res = await fetch(`${VERTEX_API_BASE}/${encodeURIComponent(candidateModel)}:generateContent?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: payload });
+if (res.ok) break;
+const vErrText = (await res.text().catch(() => "")).trim().slice(0, 400);
+errors.push(`Vertex(${candidateModel}) ${res.status}: ${vErrText}`);
+if (res.status !== 404) break;
+}
+}
+if (!res.ok) {
+if (res.status === 429) throw new Error(`Rate limit reached — try again in a moment. (${errors.join(" | ")})`);
+if (res.status === 402) throw new Error(`AI credits exhausted for this workspace. (${errors.join(" | ")})`);
+throw new Error(`AI request failed (${res.status}): ${errors.join(" | ")}`);
+}
 const body = (await res.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
-  return body.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+return body.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
 }
 
 export function parseJson(raw: string): unknown {

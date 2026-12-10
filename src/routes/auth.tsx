@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
 import { demoLogin } from "@/lib/demo.functions";
 
 const credentials = z.object({
@@ -117,15 +116,15 @@ function AuthPage() {
     setBusy(true);
     try {
       sessionStorage.setItem("edutwin:redirect", target);
-      const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin,
-      });
-      if (result.error) {
-        toast.error("Google sign-in failed. Try again.");
-        return;
+     const { error } = await supabase.auth.signInWithOAuth({
+       provider: "google",
+       options: {
+         redirectTo: `${window.location.origin}${target}`,
+       },
+     });
+      if (error) {
+        toast.error(error.message || "Google sign-in failed. Try again.");
       }
-      if (result.redirected) return;
-      navigate({ to: target, replace: true });
     } finally {
       setBusy(false);
     }

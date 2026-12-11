@@ -22,7 +22,7 @@ errors.push(`AI Studio ${res.status}: ${errText}`);
 if (res.status !== 404) break;
 }
 if (!res.ok) {
-ocnst vertexModels = Array.from(new Set([geminiModel, "gemini-2.5-flash-lite", "gemini-2.0-flash"]));
+const vertexModels = Array.from(new Set([geminiModel, "gemini-2.5-flash-lite", "gemini-2.0-flash"]));
 for (const candidateModel of vertexModels) {
 res = await fetch(`${VERTEX_API_BASE}/${encodeURIComponent(candidateModel)}:generateContent?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: payload });
 if (res.ok) break;

@@ -15,7 +15,7 @@ const studioModels = Array.from(new Set([normalizedModel, "gemini-3.5-flash-lite
   const errors: string[] = [];
 let res!: Response;
 for (const m of studioModels) {
- res = await fetch(`${GEMINI_API_BASE}/${encodeURIComponent(m}:generateContent?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: payload });
+ res = await fetch(`${GEMINI_API_BASE}/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: payload });
 if (res.ok) break;
 const errText = (await res.text().catch(() => "")).trim().slice(0, 400);
 errors.push(`AI Studio ${res.status}: ${errText}`);

@@ -11,7 +11,7 @@ const systemText = messages.filter((m) => m.role === "system").map((m) => m.cont
 const contents = messages.filter((m) => m.role !== "system").map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] }));
 const payload = JSON.stringify({ ...(systemText ? { systemInstruction: { parts: [{ text: systemText }] } } : {}), contents });
 const errors: string[] = [];
-let res = await fetch(`${GEMINI_API_BASE}/${encodeURIComponent(geminiModel)}:generateContent`, { method: "POST", headers: { "x-goog-api-key": key, "Content-Type": "application/json" }, body: payload });
+let res = await fetch(`${GEMINI_API_BASE}/${encodeURIComponent(geminiModel)}:generateContent?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: payload });
 if (!res.ok) {
 const errText = (await res.text().catch(() => "")).trim().slice(0, 400);
 errors.push(`AI Studio ${res.status}: ${errText}`);
@@ -25,7 +25,7 @@ if (res.status !== 404) break;
 }
 }
 if (!res.ok) {
-if (res.status === 429) throw new Error(`Rate limit reached — try again in a moment. (${errors.join(" | ")})`);
+console.error("[AI] chat failed:", errors.join(" | ")); if (res.status === 429) throw new Error(`Rate limit reached — try again in a moment. (${errors.join(" | ")})`);
 if (res.status === 402) throw new Error(`AI credits exhausted for this workspace. (${errors.join(" | ")})`);
 throw new Error(`AI request failed (${res.status}): ${errors.join(" | ")}`);
 }

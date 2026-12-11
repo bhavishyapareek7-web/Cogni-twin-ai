@@ -3,19 +3,26 @@ const VERTEX_API_BASE = "https://aiplatform.googleapis.com/v1/publishers/google/
 
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
-export async function chat(messages: ChatMessage[], model = "gemini-2.5-flash") {
+export async function chat(messages: ChatMessage[], model = "gemini-3.5-flash-lite") {
 const key = process.env["GEMINI_API_KEY"];
 if (!key) throw new Error("AI is not configured yet.");
 const geminiModel = model.replace(/^google\//, "");
-const systemText = messages.filter((m) => m.role === "system").map((m) => m.content).join("\n\n");
+const normalizedModel = /^gemini-2\./.test(geminiModel) ? "gemini-3.5-flash-lite" : geminiModel;
+  const systemText = messages.filter((m) => m.role === "system").map((m) => m.content).join("\n\n");
 const contents = messages.filter((m) => m.role !== "system").map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] }));
 const payload = JSON.stringify({ ...(systemText ? { systemInstruction: { parts: [{ text: systemText }] } } : {}), contents });
-const errors: string[] = [];
-let res = await fetch(`${GEMINI_API_BASE}/${encodeURIComponent(geminiModel)}:generateContent?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: payload });
-if (!res.ok) {
+const studioModels = Array.from(new Set([normalizedModel, "gemini-3.5-flash-lite", "gemini-3.5-flash"]));
+  const errors: string[] = [];
+let res!: Response;
+for (const m of studioModels) {
+ res = await fetch(`${GEMINI_API_BASE}/${encodeURIComponent(m}:generateContent?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: payload });
+if (res.ok) break;
 const errText = (await res.text().catch(() => "")).trim().slice(0, 400);
 errors.push(`AI Studio ${res.status}: ${errText}`);
-const vertexModels = Array.from(new Set([geminiModel, "gemini-2.5-flash-lite", "gemini-2.0-flash"]));
+if (res.status !== 404) break;
+}
+if (!res.ok) {
+ocnst vertexModels = Array.from(new Set([geminiModel, "gemini-2.5-flash-lite", "gemini-2.0-flash"]));
 for (const candidateModel of vertexModels) {
 res = await fetch(`${VERTEX_API_BASE}/${encodeURIComponent(candidateModel)}:generateContent?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: payload });
 if (res.ok) break;

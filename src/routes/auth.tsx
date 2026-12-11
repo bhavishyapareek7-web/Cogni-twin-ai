@@ -111,25 +111,6 @@ function AuthPage() {
       setBusy(false);
     }
   };
-
-  const google = async () => {
-    setBusy(true);
-    try {
-      sessionStorage.setItem("edutwin:redirect", target);
-     const { error } = await supabase.auth.signInWithOAuth({
-       provider: "google",
-       options: {
-         redirectTo: `${window.location.origin}${target}`,
-       },
-     });
-      if (error) {
-        toast.error(error.message || "Google sign-in failed. Try again.");
-      }
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
     <div className="grid min-h-screen place-items-center px-4 py-10">
       <div className="w-full max-w-md">
@@ -163,21 +144,6 @@ function AuthPage() {
               <p className="mt-1 text-sm text-muted-foreground">
                 Your mistakes, mastery and lesson history stay with you across devices.
               </p>
-
-              <Button
-                type="button"
-                variant="outline"
-                className="mt-5 w-full"
-                disabled={busy}
-                onClick={google}
-              >
-                Continue with Google
-              </Button>
-
-              <div className="my-5 flex items-center gap-3 text-xs uppercase tracking-widest text-muted-foreground">
-                <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
-              </div>
-
               <form onSubmit={submit} className="space-y-4">
                 {mode === "signup" && (
                   <div className="space-y-1.5">
